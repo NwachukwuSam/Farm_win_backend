@@ -9,6 +9,8 @@ app.use(cors());
 app.use(express.json());
 
 app.use('/api/auth', (await import('./src/routes/auth.js')).default);
+app.use('/api/inventory', (await import('./src/routes/inventory.js')).default);
+app.use('/api/sales', (await import('./src/routes/sales.js')).default);
 
 app.get('/api/health', (req, res) => {
     res.json({
