@@ -1,0 +1,141 @@
+import * as analyticsService from '../services/analyticsService.js';
+
+export const getAnalytics = async (req, res) => {
+    try {
+        const { period } = req.params;
+        
+        if (!['daily', 'weekly', 'monthly', 'yearly'].includes(period)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid period. Use: daily, weekly, monthly, or yearly'
+            });
+        }
+
+        const analytics = await analyticsService.getAnalytics(period);
+
+        res.json({
+            success: true,
+            message: `${period.charAt(0).toUpperCase() + period.slice(1)} analytics retrieved successfully`,
+            analytics
+        });
+
+    } catch (error) {
+        console.error('Get analytics error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Server error while retrieving analytics'
+        });
+    }
+};
+
+export const getTotalSales = async (req, res) => {
+    try {
+        const { period } = req.params;
+        
+        if (!['daily', 'weekly', 'monthly', 'yearly'].includes(period)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid period. Use: daily, weekly, monthly, or yearly'
+            });
+        }
+
+        const totalSales = await analyticsService.getTotalSales(period);
+
+        res.json({
+            success: true,
+            message: `${period.charAt(0).toUpperCase() + period.slice(1)} total sales retrieved successfully`,
+            totalSales
+        });
+
+    } catch (error) {
+        console.error('Get total sales error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Server error while retrieving total sales'
+        });
+    }
+};
+
+export const getTopProducts = async (req, res) => {
+    try {
+        const { period } = req.params;
+        
+        if (!['daily', 'weekly', 'monthly', 'yearly'].includes(period)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid period. Use: daily, weekly, monthly, or yearly'
+            });
+        }
+
+        const topProducts = await analyticsService.getTopProducts(period);
+
+        res.json({
+            success: true,
+            message: `Top 10 products for ${period} period retrieved successfully`,
+            topProducts
+        });
+
+    } catch (error) {
+        console.error('Get top products error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Server error while retrieving top products'
+        });
+    }
+};
+
+export const getCashierSales = async (req, res) => {
+    try {
+        const { period } = req.params;
+        
+        if (!['daily', 'weekly', 'monthly', 'yearly'].includes(period)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid period. Use: daily, weekly, monthly, or yearly'
+            });
+        }
+
+        const cashierSales = await analyticsService.getCashierSales(period);
+
+        res.json({
+            success: true,
+            message: `Cashier sales for ${period} period retrieved successfully`,
+            cashierSales
+        });
+
+    } catch (error) {
+        console.error('Get cashier sales error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Server error while retrieving cashier sales'
+        });
+    }
+};
+
+export const getSalesTrends = async (req, res) => {
+    try {
+        const { period } = req.params;
+        
+        if (!['daily', 'weekly', 'monthly', 'yearly'].includes(period)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid period. Use: daily, weekly, monthly, or yearly'
+            });
+        }
+
+        const trends = await analyticsService.getSalesTrends(period);
+
+        res.json({
+            success: true,
+            message: `Sales trends for ${period} period retrieved successfully`,
+            trends
+        });
+
+    } catch (error) {
+        console.error('Get sales trends error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Server error while retrieving sales trends'
+        });
+    }
+};
