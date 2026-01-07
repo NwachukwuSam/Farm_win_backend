@@ -139,3 +139,114 @@ export const getSalesTrends = async (req, res) => {
         });
     }
 };
+export const getPosTotals = async (req, res) => {
+    try {
+        const { period } = req.params;
+        
+        if (!['daily', 'weekly', 'monthly', 'yearly'].includes(period)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid period. Use: daily, weekly, monthly, or yearly'
+            });
+        }
+
+        const posTotals = await analyticsService.getPosTotals(period);
+
+        res.json({
+            success: true,
+            message: `POS service totals for ${period} period retrieved successfully`,
+            posTotals
+        });
+
+    } catch (error) {
+        console.error('Get POS totals error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Server error while retrieving POS totals'
+        });
+    }
+};
+
+export const getPaymentMethodAnalysis = async (req, res) => {
+    try {
+        const { period } = req.params;
+        
+        if (!['daily', 'weekly', 'monthly', 'yearly'].includes(period)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid period. Use: daily, weekly, monthly, or yearly'
+            });
+        }
+
+        const analysis = await analyticsService.getPaymentMethodAnalysis(period);
+
+        res.json({
+            success: true,
+            message: `Payment method analysis for ${period} period retrieved successfully`,
+            analysis
+        });
+
+    } catch (error) {
+        console.error('Get payment method analysis error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Server error while retrieving payment method analysis'
+        });
+    }
+};
+
+export const getCombinedCashAnalytics = async (req, res) => {
+    try {
+        const { period } = req.params;
+        
+        if (!['daily', 'weekly', 'monthly', 'yearly'].includes(period)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid period. Use: daily, weekly, monthly, or yearly'
+            });
+        }
+
+        const cashAnalytics = await analyticsService.getCombinedCashAnalytics(period);
+
+        res.json({
+            success: true,
+            message: `Combined cash analytics for ${period} period retrieved successfully`,
+            cashAnalytics
+        });
+
+    } catch (error) {
+        console.error('Get combined cash analytics error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Server error while retrieving combined cash analytics'
+        });
+    }
+};
+
+export const getCombinedPosAnalytics = async (req, res) => {
+    try {
+        const { period } = req.params;
+        
+        if (!['daily', 'weekly', 'monthly', 'yearly'].includes(period)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid period. Use: daily, weekly, monthly, or yearly'
+            });
+        }
+
+        const posAnalytics = await analyticsService.getCombinedPosAnalytics(period);
+
+        res.json({
+            success: true,
+            message: `Combined POS analytics for ${period} period retrieved successfully`,
+            posAnalytics
+        });
+
+    } catch (error) {
+        console.error('Get combined POS analytics error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Server error while retrieving combined POS analytics'
+        });
+    }
+};

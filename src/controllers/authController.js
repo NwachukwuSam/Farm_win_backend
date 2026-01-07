@@ -2,16 +2,16 @@ import * as authService from '../services/authService.js';
 
 export const login = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { emailOrUsername, password } = req.body;
 
-        if (!email || !password) {
+        if (!emailOrUsername || !password) {
             return res.status(400).json({
                 success: false,
-                message: 'Please provide email and password'
+                message: 'Please provide email/username and password'
             });
         }
 
-        const result = await authService.loginUser({ email, password });
+        const result = await authService.loginUser({ emailOrUsername, password });
 
         res.json({
             success: true,
@@ -37,12 +37,12 @@ export const login = async (req, res) => {
 
 export const registerCashier = async (req, res) => {
     try {
-        const { firstName, lastName, email, password, phoneNumber } = req.body;
+        const { firstName, lastName, username, email, password, phoneNumber } = req.body;
 
-        if (!firstName || !lastName || !email || !password || !phoneNumber) {
+        if (!firstName || !lastName || !username || !email || !password || !phoneNumber) {
             return res.status(400).json({
                 success: false,
-                message: 'Please provide all required fields'
+                message: 'Please provide all required fields: firstName, lastName, username, email, password, phoneNumber'
             });
         }
 
@@ -57,7 +57,7 @@ export const registerCashier = async (req, res) => {
     } catch (error) {
         console.error('Register cashier error:', error);
 
-        if (error.status === 400 || error.message === 'User with this email already exists') {
+        if (error.status === 400 || error.message === 'User with this email already exists' || error.message === 'Username already taken') {
             return res.status(400).json({
                 success: false,
                 message: error.message
@@ -65,9 +65,11 @@ export const registerCashier = async (req, res) => {
         }
 
         if (error.code === 11000) {
+            // Handle duplicate key error
+            const field = Object.keys(error.keyPattern)[0];
             return res.status(400).json({
                 success: false,
-                message: 'User with this email already exists'
+                message: `${field === 'email' ? 'Email' : 'Username'} already exists`
             });
         }
 

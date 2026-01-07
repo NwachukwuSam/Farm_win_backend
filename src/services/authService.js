@@ -5,8 +5,15 @@ const generateToken = (id) => {
     return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '7d' });
 };
 
-export const loginUser = async ({ email, password }) => {
-    const user = await User.findOne({ email });
+export const loginUser = async ({ emailOrUsername, password }) => {
+    // Try to find user by email or username
+    const user = await User.findOne({
+        $or: [
+            { email: emailOrUsername.toLowerCase() },
+            { username: emailOrUsername.toLowerCase() }
+        ]
+    });
+    
     if (!user) {
         throw new Error('Invalid credentials');
     }
@@ -24,6 +31,7 @@ export const loginUser = async ({ email, password }) => {
             id: user._id,
             firstName: user.firstName,
             lastName: user.lastName,
+            username: user.username,
             email: user.email,
             role: user.role,
             phoneNumber: user.phoneNumber,
@@ -33,11 +41,20 @@ export const loginUser = async ({ email, password }) => {
 };
 
 export const registerCashier = async (userData) => {
-    const { firstName, lastName, email, password, phoneNumber, picture } = userData;
+    const { firstName, lastName, username, email, password, phoneNumber, picture } = userData;
 
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
+    // Check if email already exists
+    const existingEmail = await User.findOne({ email });
+    if (existingEmail) {
         const error = new Error('User with this email already exists');
+        error.status = 400;
+        throw error;
+    }
+
+    // Check if username already exists
+    const existingUsername = await User.findOne({ username: username.toLowerCase() });
+    if (existingUsername) {
+        const error = new Error('Username already taken');
         error.status = 400;
         throw error;
     }
@@ -45,6 +62,7 @@ export const registerCashier = async (userData) => {
     const cashier = new User({
         firstName,
         lastName,
+        username: username.toLowerCase(),
         email,
         password,
         phoneNumber,
@@ -58,6 +76,7 @@ export const registerCashier = async (userData) => {
         id: cashier._id,
         firstName: cashier.firstName,
         lastName: cashier.lastName,
+        username: cashier.username,
         email: cashier.email,
         role: cashier.role,
         phoneNumber: cashier.phoneNumber,

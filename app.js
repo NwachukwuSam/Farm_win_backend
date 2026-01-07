@@ -11,6 +11,7 @@ app.use(express.json());
 app.use('/api/auth', (await import('./src/routes/auth.js')).default);
 app.use('/api/inventory', (await import('./src/routes/inventory.js')).default);
 app.use('/api/sales', (await import('./src/routes/sales.js')).default);
+app.use('/api/pos-service', (await import('./src/routes/posService.js')).default);
 app.use('/api/analytics', (await import('./src/routes/analytics.js')).default);
 
 app.get('/api/health', (req, res) => {

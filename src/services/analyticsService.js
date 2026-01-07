@@ -1,6 +1,7 @@
 import Sale from '../models/Sale.js';
 import User from '../models/User.js';
 import Inventory from '../models/Inventory.js';
+import PosService from '../models/PosService.js';
 
 // Helper function to get date ranges
 const getDateRange = (period) => {
@@ -142,6 +143,7 @@ export const getCashierSales = async (period) => {
                 cashierName: {
                     $concat: ['$cashierInfo.firstName', ' ', '$cashierInfo.lastName']
                 },
+                cashierUsername: '$cashierInfo.username',
                 cashierEmail: '$cashierInfo.email',
                 totalRevenue: 1,
                 totalTransactions: 1,
@@ -220,4 +222,200 @@ export const getSalesTrends = async (period) => {
     ]);
 
     return result;
+};
+//Get POS service totals for a period
+export const getPosTotals = async (period) => {
+    const { startDate, endDate } = getDateRange(period);
+    
+    const result = await PosService.aggregate([
+        {
+            $match: {
+                createdAt: { $gte: startDate, $lt: endDate }
+            }
+        },
+        {
+            $group: {
+                _id: null,
+                totalTransactionAmount: { $sum: '$transactionAmount' },
+                totalServiceCharge: { $sum: '$serviceCharge' },
+                totalTransactions: { $sum: 1 }
+            }
+        }
+    ]);
+
+    return result[0] || {
+        totalTransactionAmount: 0,
+        totalServiceCharge: 0,
+        totalTransactions: 0
+    };
+};
+
+// Get payment method analysis for a period
+export const getPaymentMethodAnalysis = async (period) => {
+    const { startDate, endDate } = getDateRange(period);
+    
+    // Sales by payment method
+    const salesByPayment = await Sale.aggregate([
+        {
+            $match: {
+                createdAt: { $gte: startDate, $lt: endDate }
+            }
+        },
+        {
+            $group: {
+                _id: '$paymentMethod',
+                totalAmount: { $sum: '$totalAmount' },
+                transactionCount: { $sum: 1 }
+            }
+        }
+    ]);
+
+    // POS services by payment method
+    const posServicesByPayment = await PosService.aggregate([
+        {
+            $match: {
+                createdAt: { $gte: startDate, $lt: endDate }
+            }
+        },
+        {
+            $group: {
+                _id: '$transactionMethod',
+                totalAmount: { $sum: '$transactionAmount' },
+                totalServiceCharge: { $sum: '$serviceCharge' },
+                transactionCount: { $sum: 1 }
+            }
+        }
+    ]);
+
+    // POS service charges by payment method
+    const serviceChargesByPayment = await PosService.aggregate([
+        {
+            $match: {
+                createdAt: { $gte: startDate, $lt: endDate }
+            }
+        },
+        {
+            $group: {
+                _id: '$serviceChargePaymentMethod',
+                totalServiceCharge: { $sum: '$serviceCharge' },
+                transactionCount: { $sum: 1 }
+            }
+        }
+    ]);
+
+    return {
+        salesByPaymentMethod: salesByPayment,
+        posServicesByPaymentMethod: posServicesByPayment,
+        serviceChargesByPaymentMethod: serviceChargesByPayment
+    };
+};
+
+// Get combined cash analytics
+export const getCombinedCashAnalytics = async (period) => {
+    const { startDate, endDate } = getDateRange(period);
+    
+    // Cash from sales
+    const cashFromSales = await Sale.aggregate([
+        {
+            $match: {
+                createdAt: { $gte: startDate, $lt: endDate },
+                paymentMethod: 'Cash'
+            }
+        },
+        {
+            $group: {
+                _id: null,
+                totalAmount: { $sum: '$totalAmount' },
+                transactionCount: { $sum: 1 }
+            }
+        }
+    ]);
+
+    // Cash from POS service charges
+    const cashFromPosServices = await PosService.aggregate([
+        {
+            $match: {
+                createdAt: { $gte: startDate, $lt: endDate },
+                serviceChargePaymentMethod: 'Cash'
+            }
+        },
+        {
+            $group: {
+                _id: null,
+                totalServiceCharge: { $sum: '$serviceCharge' },
+                transactionCount: { $sum: 1 }
+            }
+        }
+    ]);
+
+    const salesCash = cashFromSales[0] || { totalAmount: 0, transactionCount: 0 };
+    const servicesCash = cashFromPosServices[0] || { totalServiceCharge: 0, transactionCount: 0 };
+
+    return {
+        totalCashFromSales: salesCash.totalAmount,
+        totalCashFromServices: servicesCash.totalServiceCharge,
+        totalCombinedCash: salesCash.totalAmount + servicesCash.totalServiceCharge,
+        salesTransactions: salesCash.transactionCount,
+        serviceTransactions: servicesCash.transactionCount,
+        totalTransactions: salesCash.transactionCount + servicesCash.transactionCount
+    };
+};
+
+// Get combined POS analytics
+export const getCombinedPosAnalytics = async (period) => {
+    const { startDate, endDate } = getDateRange(period);
+    
+    // POS sales by method
+    const posMethodSales = await Sale.aggregate([
+        {
+            $match: {
+                createdAt: { $gte: startDate, $lt: endDate },
+                paymentMethod: { $in: ['Pos-Wema', 'Pos-UBA', 'Transfer-UBA', 'Transfer-Wema'] }
+            }
+        },
+        {
+            $group: {
+                _id: '$paymentMethod',
+                totalAmount: { $sum: '$totalAmount' },
+                transactionCount: { $sum: 1 }
+            }
+        }
+    ]);
+
+    // POS services by method
+    const posMethodServices = await PosService.aggregate([
+        {
+            $match: {
+                createdAt: { $gte: startDate, $lt: endDate }
+            }
+        },
+        {
+            $group: {
+                _id: '$transactionMethod',
+                totalAmount: { $sum: '$transactionAmount' },
+                totalServiceCharge: { $sum: '$serviceCharge' },
+                transactionCount: { $sum: 1 }
+            }
+        }
+    ]);
+
+    // Combine results by method
+    const methods = ['Pos-Wema', 'Pos-UBA', 'Transfer-UBA', 'Transfer-Wema'];
+    const combinedResults = methods.map(method => {
+        const salesData = posMethodSales.find(item => item._id === method) || { totalAmount: 0, transactionCount: 0 };
+        const serviceData = posMethodServices.find(item => item._id === method) || { totalAmount: 0, totalServiceCharge: 0, transactionCount: 0 };
+        
+        return {
+            method,
+            totalFromSales: salesData.totalAmount,
+            totalFromServices: serviceData.totalAmount,
+            totalServiceCharges: serviceData.totalServiceCharge,
+            combinedTotal: salesData.totalAmount + serviceData.totalAmount,
+            salesTransactions: salesData.transactionCount,
+            serviceTransactions: serviceData.transactionCount,
+            totalTransactions: salesData.transactionCount + serviceData.transactionCount
+        };
+    });
+
+    return combinedResults;
 };

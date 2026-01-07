@@ -4,7 +4,11 @@ import {
     getTotalSales, 
     getTopProducts, 
     getCashierSales, 
-    getSalesTrends 
+    getSalesTrends,
+    getPosTotals,
+    getPaymentMethodAnalysis,
+    getCombinedCashAnalytics,
+    getCombinedPosAnalytics
 } from '../controllers/analyticsController.js';
 import { authenticate, requireAdmin } from '../middleware/auth.js';
 
@@ -21,5 +25,11 @@ router.get('/:period/total-sales', getTotalSales);
 router.get('/:period/top-products', getTopProducts);
 router.get('/:period/cashier-sales', getCashierSales);
 router.get('/:period/trends', getSalesTrends);
+
+// POS Service Analytics
+router.get('/:period/pos-totals', getPosTotals);
+router.get('/:period/payment-method-analysis', getPaymentMethodAnalysis);
+router.get('/:period/combined-cash', getCombinedCashAnalytics);
+router.get('/:period/combined-pos', getCombinedPosAnalytics);
 
 export default router;
