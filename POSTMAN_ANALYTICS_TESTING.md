@@ -2,7 +2,7 @@
 
 ## Base URL
 ```
-http://localhost:5000
+https://sales-system-production.up.railway.app
 ```
 
 ## Authentication Setup
@@ -18,6 +18,12 @@ Content-Type: application/json
 ### URL: `GET {{base_url}}/api/analytics/weekly`
 ### URL: `GET {{base_url}}/api/analytics/monthly`
 ### URL: `GET {{base_url}}/api/analytics/yearly`
+
+**Production URLs:**
+- `GET https://sales-system-production.up.railway.app/api/analytics/daily`
+- `GET https://sales-system-production.up.railway.app/api/analytics/weekly`
+- `GET https://sales-system-production.up.railway.app/api/analytics/monthly`
+- `GET https://sales-system-production.up.railway.app/api/analytics/yearly`
 
 **Headers:**
 ```json

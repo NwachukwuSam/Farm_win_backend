@@ -1,0 +1,640 @@
+{
+  "info": {
+    "name": "Sales POS System API",
+    "description": "Complete API collection for Sales POS System with Analytics",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://sales-system-production.up.railway.app",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cashier_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{admin_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/health",
+          "host": ["{{base_url}}"],
+          "path": ["api", "health"]
+        },
+        "description": "Check if the API is running"
+      }
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Admin Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('admin_token', response.token);",
+                  "    console.log('Admin token saved:', response.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@pos.com\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "Register Cashier (Admin Only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"email\": \"cashier@pos.com\",\n  \"password\": \"cashier123\",\n  \"phoneNumber\": \"+1234567891\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register-cashier",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "register-cashier"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inventory Management",
+      "item": [
+        {
+          "name": "Get All Items",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/inventory",
+              "host": ["{{base_url}}"],
+              "path": ["api", "inventory"]
+            }
+          }
+        },
+        {
+          "name": "Add Item (Admin Only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sample Product\",\n  \"quantity\": 100,\n  \"costPrice\": 50,\n  \"sellingPrice\": 100\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/inventory",
+              "host": ["{{base_url}}"],
+              "path": ["api", "inventory"]
+            }
+          }
+        },
+        {
+          "name": "Update Item (Admin Only)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Product Name\",\n  \"quantity\": 150,\n  \"costPrice\": 55,\n  \"sellingPrice\": 110\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/inventory/:id",
+              "host": ["{{base_url}}"],
+              "path": ["api", "inventory", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "ITEM_ID_HERE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Refill Stock (Admin Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantityToAdd\": 50\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/inventory/:id/refill",
+              "host": ["{{base_url}}"],
+              "path": ["api", "inventory", ":id", "refill"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "ITEM_ID_HERE"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sales",
+      "item": [
+        {
+          "name": "Record Sale",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": \"ITEM_ID_HERE\",\n  \"quantity\": 2,\n  \"paymentMethod\": \"Cash\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/sales",
+              "host": ["{{base_url}}"],
+              "path": ["api", "sales"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analytics (Admin Only)",
+      "item": [
+        {
+          "name": "Complete Analytics",
+          "item": [
+            {
+              "name": "Daily Analytics",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/daily",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "daily"]
+                }
+              }
+            },
+            {
+              "name": "Weekly Analytics",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/weekly",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "weekly"]
+                }
+              }
+            },
+            {
+              "name": "Monthly Analytics",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/monthly",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "monthly"]
+                }
+              }
+            },
+            {
+              "name": "Yearly Analytics",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/yearly",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "yearly"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Total Sales",
+          "item": [
+            {
+              "name": "Daily Total Sales",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/daily/total-sales",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "daily", "total-sales"]
+                }
+              }
+            },
+            {
+              "name": "Weekly Total Sales",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/weekly/total-sales",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "weekly", "total-sales"]
+                }
+              }
+            },
+            {
+              "name": "Monthly Total Sales",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/monthly/total-sales",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "monthly", "total-sales"]
+                }
+              }
+            },
+            {
+              "name": "Yearly Total Sales",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/yearly/total-sales",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "yearly", "total-sales"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Top Products",
+          "item": [
+            {
+              "name": "Daily Top Products",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/daily/top-products",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "daily", "top-products"]
+                }
+              }
+            },
+            {
+              "name": "Weekly Top Products",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/weekly/top-products",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "weekly", "top-products"]
+                }
+              }
+            },
+            {
+              "name": "Monthly Top Products",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/monthly/top-products",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "monthly", "top-products"]
+                }
+              }
+            },
+            {
+              "name": "Yearly Top Products",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/yearly/top-products",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "yearly", "top-products"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cashier Performance",
+          "item": [
+            {
+              "name": "Daily Cashier Sales",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/daily/cashier-sales",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "daily", "cashier-sales"]
+                }
+              }
+            },
+            {
+              "name": "Weekly Cashier Sales",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/weekly/cashier-sales",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "weekly", "cashier-sales"]
+                }
+              }
+            },
+            {
+              "name": "Monthly Cashier Sales",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/monthly/cashier-sales",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "monthly", "cashier-sales"]
+                }
+              }
+            },
+            {
+              "name": "Yearly Cashier Sales",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/yearly/cashier-sales",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "yearly", "cashier-sales"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sales Trends",
+          "item": [
+            {
+              "name": "Daily Trends",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/daily/trends",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "daily", "trends"]
+                }
+              }
+            },
+            {
+              "name": "Weekly Trends",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/weekly/trends",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "weekly", "trends"]
+                }
+              }
+            },
+            {
+              "name": "Monthly Trends",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/monthly/trends",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "monthly", "trends"]
+                }
+              }
+            },
+            {
+              "name": "Yearly Trends",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/yearly/trends",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "yearly", "trends"]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
