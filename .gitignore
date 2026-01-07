@@ -2,3 +2,6 @@ node_modules
 test-*.js
 verify_duplicate_prevention.js
 
+# Documentation files
+*.md
+
