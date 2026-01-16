@@ -91,3 +91,36 @@ export const getUserProfile = async (userId) => {
     }
     return user;
 };
+
+
+export const getAllCashiers = async (query, sort, skip, limit) => {
+    return await UserModel.find(query)
+        .select('-password') 
+        .sort(sort)
+        .skip(skip)
+        .limit(limit)
+        .lean();
+};
+
+
+export const getCashiersCount = async (query) => {
+    return await UserModel.countDocuments(query);
+};
+
+
+export const getCashierById = async (id) => {
+    return await UserModel.findById(id)
+        .select('-password')
+        .lean();
+};
+export const updateCashier = async (id, updateData) => {
+    return await UserModel.findByIdAndUpdate(
+        id,
+        { $set: updateData },
+        { new: true, runValidators: true }
+    ).select('-password');
+};
+
+export const deleteCashier = async (id) => {
+    return await UserModel.findByIdAndDelete(id);
+};

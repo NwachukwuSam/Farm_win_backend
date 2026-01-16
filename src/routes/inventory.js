@@ -10,3 +10,4 @@ router.put('/:id', authenticate, requireAdmin, updateItem);
 router.get('/', authenticate, getItems);
 
 export default router;
+
