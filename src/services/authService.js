@@ -94,7 +94,7 @@ export const getUserProfile = async (userId) => {
 
 
 export const getAllCashiers = async (query, sort, skip, limit) => {
-    return await UserModel.find(query)
+    return await User.find(query)
         .select('-password') 
         .sort(sort)
         .skip(skip)
@@ -104,17 +104,17 @@ export const getAllCashiers = async (query, sort, skip, limit) => {
 
 
 export const getCashiersCount = async (query) => {
-    return await UserModel.countDocuments(query);
+    return await User.countDocuments(query);
 };
 
 
 export const getCashierById = async (id) => {
-    return await UserModel.findById(id)
+    return await User.findById(id)
         .select('-password')
         .lean();
 };
 export const updateCashier = async (id, updateData) => {
-    return await UserModel.findByIdAndUpdate(
+    return await User.findByIdAndUpdate(
         id,
         { $set: updateData },
         { new: true, runValidators: true }
@@ -122,5 +122,5 @@ export const updateCashier = async (id, updateData) => {
 };
 
 export const deleteCashier = async (id) => {
-    return await UserModel.findByIdAndDelete(id);
+    return await User.findByIdAndDelete(id);
 };
