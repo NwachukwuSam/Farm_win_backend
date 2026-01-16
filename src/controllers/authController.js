@@ -104,74 +104,56 @@ export const getMe = async (req, res) => {
     }
 };
 
-// cashierController.js
+
 
 /**
  * @desc Get all cashiers
  * @route GET /api/cashiers
  * @access Private/Admin
  */
+
 export const getAllCashiers = async (req, res) => {
     try {
-        const { 
-            page = 1, 
-            limit = 10, 
-            search = '', 
-            sortBy = 'createdAt', 
-            sortOrder = 'desc' 
-        } = req.query;
-
-        const pageNum = parseInt(page);
-        const limitNum = parseInt(limit);
-        const skip = (pageNum - 1) * limitNum;
-
         
+        const { page = 1, limit = 50, search = '' } = req.query;
+       
         const query = { role: 'cashier' }; 
-
-    
+        
         if (search) {
             query.$or = [
                 { firstName: { $regex: search, $options: 'i' } },
                 { lastName: { $regex: search, $options: 'i' } },
                 { email: { $regex: search, $options: 'i' } },
-                { username: { $regex: search, $options: 'i' } },
                 { phoneNumber: { $regex: search, $options: 'i' } }
             ];
         }
 
        
-        const sort = {};
-        sort[sortBy] = sortOrder === 'desc' ? -1 : 1;
+        const skip = (parseInt(page) - 1) * parseInt(limit);
+        
+        
+        const cashiers = await UserModel.find(query)
+            .select('-password')
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(parseInt(limit))
+            .lean();
 
-       
-        const totalCashiers = await authService.getCashiersCount(query);
+        
+        const total = await UserModel.countDocuments(query);
 
-       
-        const cashiers = await authService.getAllCashiers(query, sort, skip, limitNum);
-
-        const totalPages = Math.ceil(totalCashiers / limitNum);
-        const hasNextPage = pageNum < totalPages;
-        const hasPrevPage = pageNum > 1;
-
+        
         res.status(200).json({
             success: true,
+            cashiers: cashiers, 
             message: 'Cashiers retrieved successfully',
-            data: {
-                cashiers,
-                pagination: {
-                    currentPage: pageNum,
-                    totalPages,
-                    totalItems: totalCashiers,
-                    itemsPerPage: limitNum,
-                    hasNextPage,
-                    hasPrevPage
-                }
-            }
+            total,
+            page: parseInt(page),
+            pages: Math.ceil(total / parseInt(limit))
         });
 
     } catch (error) {
         console.error('Get all cashiers error:', error);
-
         res.status(500).json({
             success: false,
             message: 'Server error while fetching cashiers'
