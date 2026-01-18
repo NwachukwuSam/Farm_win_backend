@@ -131,16 +131,12 @@ export const getAllCashiers = async (req, res) => {
        
         const skip = (parseInt(page) - 1) * parseInt(limit);
         
+        const sort = { createdAt: -1 };
         
-        const cashiers = await UserModel.find(query)
-            .select('-password')
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(parseInt(limit))
-            .lean();
+        const cashiers = await authService.getAllCashiers(query, sort, skip, parseInt(limit));
 
         
-        const total = await UserModel.countDocuments(query);
+        const total = await authService.getCashiersCount(query);
 
         
         res.status(200).json({
