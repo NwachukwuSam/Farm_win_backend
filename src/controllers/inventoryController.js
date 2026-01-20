@@ -1,4 +1,5 @@
 import * as inventoryService from '../services/inventoryService.js';
+import Inventory from '../models/Inventory.js';
 
 export const addItem = async (req, res) => {
     try {
