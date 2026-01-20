@@ -6,7 +6,7 @@ const router = express.Router();
 
 router.post('/', authenticate, requireAdmin, addItem);
 router.patch('/:id/refill', authenticate, requireAdmin, updateQuantity);
-router.put('/:id/update-selling-price', authenticate, requireAdmin, updateItem);
+router.put('/:id/update-price', authenticate, requireAdmin, updateItem);
 router.get('/', authenticate, getItems);
 
 export default router;

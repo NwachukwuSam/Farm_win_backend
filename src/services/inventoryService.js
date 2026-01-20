@@ -31,9 +31,10 @@ export const updateItem = async (id, updateData) => {
         throw new Error('Item not found');
     }
 
-    const {sellingPrice } = updateData;
+    const {sellingPrice, costPrice} = updateData;
 
     if (sellingPrice) item.sellingPrice = sellingPrice;
+    if (costPrice) item.costPrice = costPrice;
 
     await item.save();
     return item;
