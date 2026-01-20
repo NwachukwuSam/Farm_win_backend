@@ -68,31 +68,6 @@ export const updateQuantity = async (req, res) => {
     }
 };
 
-// export const updateItem = async (req, res) => {
-//     try {
-//         const { id } = req.params;
-//         const item = await inventoryService.updateItem(id, req.body);
-
-//         res.json({
-//             success: true,
-//             message: 'Inventory item updated successfully',
-//             item
-//         });
-//     } catch (error) {
-//         console.error('Update item error:', error);
-//         if (error.message === 'Item not found') {
-//             return res.status(404).json({
-//                 success: false,
-//                 message: 'Item not found'
-//             });
-//         }
-//         res.status(500).json({
-//             success: false,
-//             message: 'Server error'
-//         });
-//     }
-// };
-
 
 export const updateItem = async (req, res) => {
   try {

@@ -42,7 +42,8 @@ const userSchema = new Schema({
     role: {
         type: String,
         enum: ['admin', 'cashier'],
-        default: 'cashier'
+        default: 'cashier', 
+        required: true
     }
 }, {
     timestamps: true
