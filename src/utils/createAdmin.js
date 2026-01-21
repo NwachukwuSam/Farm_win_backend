@@ -12,7 +12,7 @@ const createDefaultAdmin = async () => {
         const adminExists = await User.findOne({ role: 'admin' });
 
         if (adminExists) {
-            console.log('ℹ️  Admin user already exists');
+            console.log('Admin user already exists');
             return;
         }
 
