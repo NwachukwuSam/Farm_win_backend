@@ -1,57 +1,14 @@
-// import { Schema, model } from 'mongoose';
+// models/Sale.js
+import mongoose from 'mongoose';
 
-// const saleSchema = new Schema({
-//     item: {
-//         type: Schema.Types.ObjectId,
-//         ref: 'Inventory',
-//         required: true
-//     },
-//     unitPrice: {
-//         type: Number,
-//         required: true,
-//         min: 0
-//     },
-//     quantity: {
-//         type: Number,
-//         required: true,
-//         min: 1
-//     },
-//     totalAmount: {
-//         type: Number,
-//         required: true,
-//         min: 0
-//     },
-//     paymentMethod: {
-//         type: String,
-//         enum: ['Cash', 'Pos-Wema', 'Pos-UBA', 'Transfer-UBA', 'Transfer-Wema'],
-//         required: true
-//     },
-//     soldBy: {
-//         type: Schema.Types.ObjectId,
-//         ref: 'User',
-//         required: true
-//     }
-// }, {
-//     timestamps: true
-// });
-
-// export default model('Sale', saleSchema);
-
-import { Schema, model } from 'mongoose';
-
-const saleSchema = new Schema({
-    transactionId: {
-        type: String,
-        required: true,
-        unique: true,
-        default: function() {
-            // Generate a default value but you'll need to implement sequence logic
-            return `TRX-${Date.now().toString().slice(-5)}`;
-        }
-    },
+const saleItemSchema = new mongoose.Schema({
     item: {
-        type: Schema.Types.ObjectId,
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'Inventory',
+        required: true
+    },
+    name: {
+        type: String,
         required: true
     },
     unitPrice: {
@@ -68,14 +25,54 @@ const saleSchema = new Schema({
         type: Number,
         required: true,
         min: 0
+    }
+});
+
+const saleSchema = new mongoose.Schema({
+    transactionId: {
+        type: String,
+        unique: true,
+        index: true
+    },
+    items: [saleItemSchema],
+    subtotal: {
+        type: Number,
+        required: true,
+        min: 0
+    },
+    tax: {
+        type: Number,
+        default: 0,
+        min: 0
+    },
+    discount: {
+        type: Number,
+        default: 0,
+        min: 0
+    },
+    totalAmount: {
+        type: Number,
+        required: true,
+        min: 0
     },
     paymentMethod: {
         type: String,
-        enum: ['Cash', 'Pos-Wema', 'Pos-UBA', 'Transfer-UBA', 'Transfer-Wema'],
-        required: true
+        required: true,
+        enum: ['Cash', 'Pos-UBA', 'Pos-Wema', 'Transfer-UBA', 'Transfer-Wema']
     },
+    amountPaid: {
+        type: Number,
+        required: true,
+        min: 0
+    },
+    changeDue: {
+        type: Number,
+        default: 0,
+        min: 0
+    },
+    notes: String,
     soldBy: {
-        type: Schema.Types.ObjectId,
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
         required: true
     }
@@ -83,34 +80,39 @@ const saleSchema = new Schema({
     timestamps: true
 });
 
-// Pre-save hook to generate sequential transaction ID
+// Auto-generate transaction ID before saving
 saleSchema.pre('save', async function(next) {
-    if (this.isNew) {
+    if (!this.transactionId) {
         try {
-            // Find the latest sale to get the last transaction number
-            const lastSale = await this.constructor.findOne(
-                {},
-                { transactionId: 1 },
-                { sort: { createdAt: -1 } }
-            );
+            const today = new Date();
+            const dateStr = today.toISOString().split('T')[0].replace(/-/g, '');
             
-            let nextNumber = 1;
+            // Find the last transaction for today
+            const lastSale = await this.constructor.findOne({
+                transactionId: new RegExp(`^TXN-${dateStr}`)
+            }).sort({ createdAt: -1 });
             
+            let sequence = 1;
             if (lastSale && lastSale.transactionId) {
-                // Extract the numeric part from the last transaction ID
-                const match = lastSale.transactionId.match(/\d+/);
-                if (match) {
-                    nextNumber = parseInt(match[0]) + 1;
+                const parts = lastSale.transactionId.split('-');
+                if (parts.length >= 3) {
+                    const lastSeq = parseInt(parts[parts.length - 1]);
+                    if (!isNaN(lastSeq)) {
+                        sequence = lastSeq + 1;
+                    }
                 }
             }
             
-            // Format the number with leading zeros (5 digits)
-            this.transactionId = `TRX-${nextNumber.toString().padStart(5, '0')}`;
+            this.transactionId = `TXN-${dateStr}-${sequence.toString().padStart(4, '0')}`;
         } catch (error) {
-            return next(error);
+            console.error('Error generating transaction ID:', error);
+            // Fallback
+            this.transactionId = `TXN-${Date.now().toString().slice(-8)}`;
         }
     }
     next();
 });
 
-export default model('Sale', saleSchema);
+const Sale = mongoose.model('Sale', saleSchema);
+
+export default Sale;

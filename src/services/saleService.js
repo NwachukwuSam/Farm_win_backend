@@ -1,96 +1,118 @@
-// import Sale from '../models/Sale.js';
-// import Inventory from '../models/Inventory.js';
-// import mongoose from 'mongoose';
-
-// export const recordSale = async (saleData, userId) => {
-//     const session = await mongoose.startSession();
-//     session.startTransaction();
-
-//     try {
-//         const { itemId, quantity, paymentMethod } = saleData;
-
-//         const item = await Inventory.findById(itemId).session(session);
-//         if (!item) {
-//             throw new Error('Item not found');
-//         }
-
-//         if (item.quantity < quantity) {
-//             throw new Error(`Insufficient inventory. Available: ${item.quantity}`);
-//         }
-
-//         item.quantity -= quantity;
-//         await item.save({ session });
-
-//         const totalAmount = item.sellingPrice * quantity;
-
-//         const sale = new Sale({
-//             item: itemId,
-//             unitPrice: item.sellingPrice,
-//             quantity,
-//             totalAmount,
-//             paymentMethod,
-//             soldBy: userId
-//         });
-
-//         await sale.save({ session });
-
-//         await session.commitTransaction();
-//         session.endSession();
-
-//         return sale;
-
-//     } catch (error) {
-//         await session.abortTransaction();
-//         session.endSession();
-//         throw error;
-//     }
-// };
-
+// services/saleService.js
 import Sale from '../models/Sale.js';
 import Inventory from '../models/Inventory.js';
 import mongoose from 'mongoose';
 
-export const recordSale = async (saleData, userId) => {
+// Generate transaction ID
+const generateTransactionId = async () => {
+    try {
+        const today = new Date();
+        const dateStr = today.toISOString().split('T')[0].replace(/-/g, '');
+        
+        // Find the last transaction for today
+        const lastSale = await Sale.findOne({
+            transactionId: new RegExp(`^TXN-${dateStr}`)
+        }).sort({ createdAt: -1 });
+        
+        let sequence = 1;
+        if (lastSale && lastSale.transactionId) {
+            const parts = lastSale.transactionId.split('-');
+            if (parts.length >= 3) {
+                const lastSeq = parseInt(parts[parts.length - 1]);
+                if (!isNaN(lastSeq)) {
+                    sequence = lastSeq + 1;
+                }
+            }
+        }
+        
+        return `TXN-${dateStr}-${sequence.toString().padStart(4, '0')}`;
+    } catch (error) {
+        console.error('Error generating transaction ID:', error);
+        return `TXN-${Date.now().toString().slice(-8)}`;
+    }
+};
+
+// Record bulk sale (multiple items) - NO CUSTOMER
+export const recordBulkSale = async (saleData) => {
     const session = await mongoose.startSession();
     session.startTransaction();
 
     try {
-        const { itemId, quantity, paymentMethod } = saleData;
-
-        const item = await Inventory.findById(itemId).session(session);
-        if (!item) {
-            throw new Error('Item not found');
-        }
-
-        if (item.quantity < quantity) {
-            throw new Error(`Insufficient inventory. Available: ${item.quantity}`);
-        }
-
-       
-        item.quantity -= quantity;
-        await item.save({ session });
-
-        
-        const totalAmount = item.sellingPrice * quantity;
-
-        const sale = new Sale({
-            item: itemId,
-            unitPrice: item.sellingPrice,
-            quantity,
+        const {
+            items,
+            subtotal,
+            tax,
+            discount,
             totalAmount,
             paymentMethod,
-            soldBy: userId
+            amountPaid,
+            changeDue,
+            notes,
+            soldBy
+        } = saleData;
+
+        // Process each item
+        const saleItems = [];
+        const inventoryUpdates = [];
+
+        for (const itemData of items) {
+            const { itemId, quantity, price } = itemData;
+
+            // Validate item
+            const inventoryItem = await Inventory.findById(itemId).session(session);
+            if (!inventoryItem) {
+                throw new Error(`Item not found: ${itemId}`);
+            }
+
+            // Check stock
+            if (inventoryItem.quantity < quantity) {
+                throw new Error(`Insufficient inventory for ${inventoryItem.name}. Available: ${inventoryItem.quantity}`);
+            }
+
+            // Update inventory
+            inventoryItem.quantity -= quantity;
+            inventoryUpdates.push(inventoryItem.save({ session }));
+
+            // Create sale item
+            saleItems.push({
+                item: itemId,
+                name: inventoryItem.name,
+                unitPrice: price,
+                quantity,
+                totalAmount: price * quantity
+            });
+        }
+
+        // Generate transaction ID
+        const transactionId = await generateTransactionId();
+
+        // Create the sale record (NO CUSTOMER FIELDS)
+        const sale = new Sale({
+            transactionId,
+            items: saleItems,
+            subtotal,
+            tax,
+            discount,
+            totalAmount,
+            paymentMethod,
+            amountPaid,
+            changeDue,
+            notes,
+            soldBy
         });
 
+        // Save all updates
+        await Promise.all(inventoryUpdates);
         await sale.save({ session });
 
+        // Commit transaction
         await session.commitTransaction();
         session.endSession();
 
-        
+        // Populate and return the sale
         const populatedSale = await Sale.findById(sale._id)
-            .populate('item', 'name sellingPrice')
-            .populate('soldBy', 'username name')
+            .populate('items.item', 'name sellingPrice')
+            .populate('soldBy', 'username firstName lastName')
             .lean();
 
         return populatedSale;
@@ -102,6 +124,7 @@ export const recordSale = async (saleData, userId) => {
     }
 };
 
+// Get sales - NO CUSTOMER FILTERS
 export const getSales = async (filters = {}, page = 1, limit = 20) => {
     try {
         const skip = (page - 1) * limit;
@@ -123,11 +146,14 @@ export const getSales = async (filters = {}, page = 1, limit = 20) => {
         if (filters.soldBy) {
             query.soldBy = filters.soldBy;
         }
+        if (filters.$or) {
+            query.$or = filters.$or;
+        }
 
         const [sales, total] = await Promise.all([
             Sale.find(query)
-                .populate('item', 'name category sellingPrice')
-                .populate('soldBy', 'username name')
+                .populate('items.item', 'name category sellingPrice')
+                .populate('soldBy', 'username firstName lastName')
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limit)
@@ -150,16 +176,30 @@ export const getSales = async (filters = {}, page = 1, limit = 20) => {
     }
 };
 
+// Other functions remain the same
 export const getSaleById = async (saleId) => {
     try {
         const sale = await Sale.findById(saleId)
-            .populate('item', 'name sellingPrice category')
-            .populate('soldBy', 'username name email')
+            .populate('items.item', 'name sellingPrice category')
+            .populate('soldBy', 'username firstName lastName email')
             .lean();
         
         if (!sale) {
             throw new Error('Sale not found');
         }
+        
+        return sale;
+    } catch (error) {
+        throw error;
+    }
+};
+
+export const getSaleByTransactionId = async (transactionId) => {
+    try {
+        const sale = await Sale.findOne({ transactionId })
+            .populate('items.item', 'name sellingPrice category')
+            .populate('soldBy', 'username firstName lastName email')
+            .lean();
         
         return sale;
     } catch (error) {
@@ -197,7 +237,15 @@ export const getSalesSummary = async (period = 'today') => {
                     _id: null,
                     totalSales: { $sum: '$totalAmount' },
                     totalTransactions: { $sum: 1 },
-                    totalItemsSold: { $sum: '$quantity' },
+                    totalItemsSold: { 
+                        $sum: { 
+                            $reduce: {
+                                input: '$items',
+                                initialValue: 0,
+                                in: { $add: ['$$value', '$$this.quantity'] }
+                            }
+                        }
+                    },
                     averageTransaction: { $avg: '$totalAmount' }
                 }
             }
@@ -231,35 +279,6 @@ export const getSalesSummary = async (period = 'today') => {
             paymentMethods
         };
 
-    } catch (error) {
-        throw error;
-    }
-};
-
-
-export const getNextTransactionId = async () => {
-    try {
-        const Counter = mongoose.model('Counter');
-        const counter = await Counter.findByIdAndUpdate(
-            { _id: 'salesTransactionId' },
-            { $inc: { seq: 1 } },
-            { new: true, upsert: true }
-        );
-        
-        return `TRX-${counter.seq.toString().padStart(5, '0')}`;
-    } catch (error) {
-        throw error;
-    }
-};
-
-export const getSaleByTransactionId = async (transactionId) => {
-    try {
-        const sale = await Sale.findOne({ transactionId })
-            .populate('item', 'name sellingPrice category')
-            .populate('soldBy', 'username name email')
-            .lean();
-        
-        return sale;
     } catch (error) {
         throw error;
     }
