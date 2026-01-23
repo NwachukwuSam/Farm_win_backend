@@ -41,7 +41,7 @@ export const loginUser = async ({ emailOrUsername, password }) => {
 };
 
 export const registerCashier = async (userData) => {
-    const { firstName, lastName, username, email, password, phoneNumber, picture } = userData;
+    const { firstName, lastName, username, email, password, phoneNumber, picture, role } = userData;
 
     // Check if email already exists
     const existingEmail = await User.findOne({ email });
@@ -67,7 +67,7 @@ export const registerCashier = async (userData) => {
         password,
         phoneNumber,
         picture: picture || '',
-        role: 'cashier'
+        role: role ||'cashier'
     });
 
     await cashier.save();

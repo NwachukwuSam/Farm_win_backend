@@ -37,7 +37,7 @@ export const login = async (req, res) => {
 
 export const registerCashier = async (req, res) => {
     try {
-        const { firstName, lastName, username, email, password, phoneNumber, picture } = req.body;
+        const { firstName, lastName, username, email, password, phoneNumber, picture, role } = req.body;
 
         if (!firstName || !lastName || !username || !email || !password || !phoneNumber|| !role|| !picture) {
             return res.status(400).json({

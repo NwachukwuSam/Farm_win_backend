@@ -23,7 +23,7 @@ const posServiceSchema = new Schema({
     },
     transactionMethod: {
         type: String,
-        enum: ['Pos-Wema', 'Pos-UBA', 'Transfer-UBA', 'Transfer-Wema'],
+        enum: ['Pos-Parallex', 'Pos-Opay', 'Transfer-Parallex', 'Transfer-Opay'],
         required: true
     },
     processedBy: {
