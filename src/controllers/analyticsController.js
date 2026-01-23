@@ -250,3 +250,49 @@ export const getCombinedPosAnalytics = async (req, res) => {
         });
     }
 };
+
+// In your analyticsController.js
+export const getCashierDailyAnalytics = async (req, res) => {
+  try {
+    const cashierId = req.user.id; // Get logged-in cashier ID
+    
+    // Get today's date
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    // Get cashier's sales for today
+    const todaySales = await Sale.find({
+      soldBy: cashierId,
+      createdAt: {
+        $gte: today,
+        $lt: tomorrow
+      }
+    });
+
+    // Calculate metrics
+    const totalRevenue = todaySales.reduce((sum, sale) => sum + (sale.totalAmount || 0), 0);
+    const totalTransactions = todaySales.length;
+    
+    // Get unique customers (if you have customer data)
+    const uniqueCustomers = [...new Set(todaySales.map(sale => sale.customer?.toString()).filter(Boolean))];
+
+    res.status(200).json({
+      success: true,
+      analytics: {
+        totalRevenue,
+        totalTransactions,
+        customersServed: uniqueCustomers.length,
+        todaySales: todaySales.slice(0, 5) // Return recent sales
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching cashier analytics:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching analytics',
+      error: error.message
+    });
+  }
+};

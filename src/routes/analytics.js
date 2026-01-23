@@ -8,7 +8,8 @@ import {
     getPosTotals,
     getPaymentMethodAnalysis,
     getCombinedCashAnalytics,
-    getCombinedPosAnalytics
+    getCombinedPosAnalytics,
+    getCashierDailyAnalytics
 } from '../controllers/analyticsController.js';
 import { authenticate, requireAdmin } from '../middleware/auth.js';
 
@@ -31,5 +32,8 @@ router.get('/:period/pos-totals', getPosTotals);
 router.get('/:period/payment-method-analysis', getPaymentMethodAnalysis);
 router.get('/:period/combined-cash', getCombinedCashAnalytics);
 router.get('/:period/combined-pos', getCombinedPosAnalytics);
+
+// Cashier Daily Analytics
+router.get('/cashier-daily', authenticate, getCashierDailyAnalytics);
 
 export default router;
