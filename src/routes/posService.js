@@ -4,7 +4,7 @@ import { authenticate } from '../middleware/auth.js';
 
 const router = express.Router();
 
-router.post('/', authenticate, recordPosService);
-router.get('/', authenticate, getPosServices);
+router.post('/record-pos-sale', authenticate, recordPosService);
+router.get('/get-pos-records', authenticate, getPosServices);
 
 export default router;
