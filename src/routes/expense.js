@@ -13,7 +13,7 @@ import {
   createRecurringExpense,
   exportExpenses
 } from '../controllers/expenseController.js';
-import { authenticate, authorize } from '../middleware/auth.js';
+import { authenticate, requireAdmin } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -36,8 +36,8 @@ router.put('/:expenseId', updateExpense);
 router.delete('/:expenseId', deleteExpense);
 
 // Approval routes (admin/manager only)
-router.post('/:expenseId/approve', authorize(['admin', 'manager']), approveExpense);
-router.post('/:expenseId/pay', authorize(['admin', 'manager', 'cashier']), markAsPaid);
-router.post('/:expenseId/reject', authorize(['admin', 'manager']), rejectExpense);
+router.post('/:expenseId/approve', requireAdmin(['admin', 'manager']), approveExpense);
+router.post('/:expenseId/pay', requireAdmin(['admin', 'manager', 'cashier']), markAsPaid);
+router.post('/:expenseId/reject', requireAdmin(['admin', 'manager']), rejectExpense);
 
 export default router;
