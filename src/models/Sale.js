@@ -58,7 +58,7 @@ const saleSchema = new mongoose.Schema({
     paymentMethod: {
         type: String,
         required: true,
-        enum: ['Cash', 'Pos-UBA', 'Pos-Wema', 'Transfer-UBA', 'Transfer-Wema']
+        enum: ['Cash', 'Pos-Opay', 'Pos-Parallex', 'Transfer-Opay', 'Transfer-Parallex']
     },
     amountPaid: {
         type: Number,

@@ -1,6 +1,4 @@
 import Sale from '../models/Sale.js';
-import User from '../models/User.js';
-import Inventory from '../models/Inventory.js';
 import PosService from '../models/PosService.js';
 
 // Helper function to format currency to Naira
@@ -410,7 +408,7 @@ export const getCombinedPosAnalytics = async (period) => {
         {
             $match: {
                 createdAt: { $gte: startDate, $lt: endDate },
-                paymentMethod: { $in: ['Pos-Opay', 'Pos-Paralex', 'Transfer-Opay', 'Transfer-Parallex'] }
+                paymentMethod: { $in: ['Cash, Pos-Opay', 'Pos-Paralex', 'Transfer-Opay', 'Transfer-Parallex'] }
             }
         },
         {
