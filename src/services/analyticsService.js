@@ -295,6 +295,7 @@ export const getPaymentMethodAnalysis = async (period) => {
             $group: {
                 _id: '$paymentMethod',
                 totalAmount: { $sum: '$totalAmount' },
+                totalServiceCharge: { $sum: '$serviceCharge' },
                 transactionCount: { $sum: 1 }
             }
         }
