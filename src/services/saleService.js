@@ -1,15 +1,13 @@
-// services/saleService.js
 import Sale from '../models/Sale.js';
 import Inventory from '../models/Inventory.js';
 import mongoose from 'mongoose';
-
-// Generate transaction ID
+ 
 const generateTransactionId = async () => {
     try {
         const today = new Date();
         const dateStr = today.toISOString().split('T')[0].replace(/-/g, '');
         
-        // Find the last transaction for today
+      
         const lastSale = await Sale.findOne({
             transactionId: new RegExp(`^TXN-${dateStr}`)
         }).sort({ createdAt: -1 });
@@ -32,7 +30,6 @@ const generateTransactionId = async () => {
     }
 };
 
-// Record bulk sale (multiple items) - NO CUSTOMER
 export const recordBulkSale = async (saleData) => {
     const session = await mongoose.startSession();
     session.startTransaction();
@@ -51,29 +48,28 @@ export const recordBulkSale = async (saleData) => {
             soldBy
         } = saleData;
 
-        // Process each item
+       
         const saleItems = [];
         const inventoryUpdates = [];
 
         for (const itemData of items) {
             const { itemId, quantity, price } = itemData;
 
-            // Validate item
+            
             const inventoryItem = await Inventory.findById(itemId).session(session);
             if (!inventoryItem) {
                 throw new Error(`Item not found: ${itemId}`);
             }
 
-            // Check stock
+         
             if (inventoryItem.quantity < quantity) {
                 throw new Error(`Insufficient inventory for ${inventoryItem.name}. Available: ${inventoryItem.quantity}`);
             }
 
-            // Update inventory
+          
             inventoryItem.quantity -= quantity;
             inventoryUpdates.push(inventoryItem.save({ session }));
 
-            // Create sale item
             saleItems.push({
                 item: itemId,
                 name: inventoryItem.name,
@@ -83,10 +79,9 @@ export const recordBulkSale = async (saleData) => {
             });
         }
 
-        // Generate transaction ID
         const transactionId = await generateTransactionId();
 
-        // Create the sale record (NO CUSTOMER FIELDS)
+    
         const sale = new Sale({
             transactionId,
             items: saleItems,
@@ -101,15 +96,15 @@ export const recordBulkSale = async (saleData) => {
             soldBy
         });
 
-        // Save all updates
+         
         await Promise.all(inventoryUpdates);
         await sale.save({ session });
 
-        // Commit transaction
+         
         await session.commitTransaction();
         session.endSession();
 
-        // Populate and return the sale
+        
         const populatedSale = await Sale.findById(sale._id)
             .populate('items.item', 'name sellingPrice')
             .populate('soldBy', 'username firstName lastName')
@@ -124,7 +119,7 @@ export const recordBulkSale = async (saleData) => {
     }
 };
 
-// Get sales - NO CUSTOMER FILTERS
+ 
 export const getSales = async (filters = {}, page = 1, limit = 20) => {
     try {
         const skip = (page - 1) * limit;
@@ -176,7 +171,7 @@ export const getSales = async (filters = {}, page = 1, limit = 20) => {
     }
 };
 
-// Other functions remain the same
+
 export const getSaleById = async (saleId) => {
     try {
         const sale = await Sale.findById(saleId)

@@ -65,7 +65,7 @@ export const registerCashier = async (req, res) => {
         }
 
         if (error.code === 11000) {
-            // Handle duplicate key error
+           
             const field = Object.keys(error.keyPattern)[0];
             return res.status(400).json({
                 success: false,

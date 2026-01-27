@@ -14,7 +14,6 @@ export const recordSale = async (req, res) => {
             notes = ''
         } = req.body;
 
-        // Validate required fields
         if (!items || !Array.isArray(items) || items.length === 0) {
             return res.status(400).json({
                 success: false,
@@ -36,7 +35,6 @@ export const recordSale = async (req, res) => {
             });
         }
 
-        // Validate payment method
         const validPaymentMethods = ['Cash', 'Pos-Parallex', 'Pos-Opay', 'Transfer-Parallex', 'Transfer-Opay'];
         if (!validPaymentMethods.includes(paymentMethod)) {
             return res.status(400).json({
@@ -45,7 +43,7 @@ export const recordSale = async (req, res) => {
             });
         }
 
-        // Validate cash payments
+       
         if (paymentMethod === 'Cash' && (!amountPaid || amountPaid < totalAmount)) {
             return res.status(400).json({
                 success: false,
@@ -53,7 +51,7 @@ export const recordSale = async (req, res) => {
             });
         }
 
-        // Validate each item
+      
         for (const item of items) {
             if (!item.itemId || !item.quantity || !item.price) {
                 return res.status(400).json({
@@ -77,7 +75,7 @@ export const recordSale = async (req, res) => {
             }
         }
 
-        // Prepare sale data (NO CUSTOMER FIELDS)
+       
         const saleData = {
             items,
             subtotal: subtotal || totalAmount,
@@ -91,10 +89,9 @@ export const recordSale = async (req, res) => {
             soldBy: req.user.id
         };
 
-        // Record the sale
+     
         const sale = await saleService.recordBulkSale(saleData);
 
-        // Return response (NO CUSTOMER INFO)
         res.status(201).json({
             success: true,
             message: 'Sale recorded successfully',
@@ -126,7 +123,7 @@ export const recordSale = async (req, res) => {
     } catch (error) {
         console.error('Record sale error:', error);
         
-        // Handle specific errors
+        
         if (error.message === 'Item not found') {
             return res.status(404).json({
                 success: false,
@@ -293,7 +290,6 @@ export const generateReceipt = async (req, res) => {
             });
         }
 
-        // Receipt without customer info
         const receipt = {
             transactionId: sale.transactionId,
             date: sale.createdAt,

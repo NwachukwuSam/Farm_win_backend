@@ -1,4 +1,4 @@
-// models/Sale.js
+
 import mongoose from 'mongoose';
 
 const saleItemSchema = new mongoose.Schema({
@@ -80,14 +80,13 @@ const saleSchema = new mongoose.Schema({
     timestamps: true
 });
 
-// Auto-generate transaction ID before saving
 saleSchema.pre('save', async function(next) {
     if (!this.transactionId) {
         try {
             const today = new Date();
             const dateStr = today.toISOString().split('T')[0].replace(/-/g, '');
             
-            // Find the last transaction for today
+        
             const lastSale = await this.constructor.findOne({
                 transactionId: new RegExp(`^TXN-${dateStr}`)
             }).sort({ createdAt: -1 });
@@ -106,7 +105,7 @@ saleSchema.pre('save', async function(next) {
             this.transactionId = `TXN-${dateStr}-${sequence.toString().padStart(4, '0')}`;
         } catch (error) {
             console.error('Error generating transaction ID:', error);
-            // Fallback
+          
             this.transactionId = `TXN-${Date.now().toString().slice(-8)}`;
         }
     }

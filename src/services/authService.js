@@ -6,7 +6,7 @@ const generateToken = (id) => {
 };
 
 export const loginUser = async ({ emailOrUsername, password }) => {
-    // Try to find user by email or username
+ 
     const user = await User.findOne({
         $or: [
             { email: emailOrUsername.toLowerCase() },
@@ -43,7 +43,7 @@ export const loginUser = async ({ emailOrUsername, password }) => {
 export const registerCashier = async (userData) => {
     const { firstName, lastName, username, email, password, phoneNumber, picture, role } = userData;
 
-    // Check if email already exists
+
     const existingEmail = await User.findOne({ email });
     if (existingEmail) {
         const error = new Error('User with this email already exists');
@@ -51,7 +51,7 @@ export const registerCashier = async (userData) => {
         throw error;
     }
 
-    // Check if username already exists
+
     const existingUsername = await User.findOne({ username: username.toLowerCase() });
     if (existingUsername) {
         const error = new Error('Username already taken');

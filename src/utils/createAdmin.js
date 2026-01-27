@@ -5,7 +5,7 @@ import 'dotenv/config';
 const createDefaultAdmin = async () => {
     try {
         await mongoose.connect(process.env.MONGODB_URI, {
-            serverSelectionTimeoutMS: 5000 // Timeout after 5s instead of 30s
+            serverSelectionTimeoutMS: 5000  
         });
         console.log('✅ Connected to MongoDB');
 

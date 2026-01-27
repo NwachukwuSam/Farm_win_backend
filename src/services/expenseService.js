@@ -26,7 +26,7 @@ export const getExpenseById = async (expenseId) => {
 export const getAllExpenses = async (filters = {}, page = 1, limit = 10, sortBy = '-createdAt') => {
   const query = {};
   
-  // Apply filters
+
   if (filters.expenseType) query.expenseType = filters.expenseType;
   if (filters.status) query.status = filters.status;
   if (filters.department) query.department = filters.department;
@@ -34,7 +34,7 @@ export const getAllExpenses = async (filters = {}, page = 1, limit = 10, sortBy 
   if (filters.createdBy) query.createdBy = filters.createdBy;
   if (filters.isRecurring !== undefined) query.isRecurring = filters.isRecurring;
   
-  // Date range filter
+
   if (filters.startDate || filters.endDate) {
     query.expenseDate = {};
     if (filters.startDate) {
@@ -45,7 +45,6 @@ export const getAllExpenses = async (filters = {}, page = 1, limit = 10, sortBy 
     }
   }
   
-  // Amount range filter
   if (filters.minAmount || filters.maxAmount) {
     query.amount = {};
     if (filters.minAmount) {
@@ -55,8 +54,7 @@ export const getAllExpenses = async (filters = {}, page = 1, limit = 10, sortBy 
       query.amount.$lte = parseFloat(filters.maxAmount);
     }
   }
-  
-  // Search by description or vendor name
+
   if (filters.search) {
     query.$or = [
       { description: { $regex: filters.search, $options: 'i' } },
@@ -100,12 +98,12 @@ export const updateExpense = async (expenseId, updateData, userId) => {
     throw new Error('Expense not found');
   }
   
-  // Check if user is authorized to update
+
   if (expense.createdBy.toString() !== userId.toString()) {
     throw new Error('Not authorized to update this expense');
   }
   
-  // Don't allow updating certain fields if expense is already approved/paid
+ 
   if (['Approved', 'Paid'].includes(expense.status)) {
     delete updateData.amount;
     delete updateData.expenseType;
@@ -125,12 +123,11 @@ export const deleteExpense = async (expenseId, userId) => {
     throw new Error('Expense not found');
   }
   
-  // Check if user is authorized to delete
+  
   if (expense.createdBy.toString() !== userId.toString()) {
     throw new Error('Not authorized to delete this expense');
   }
-  
-  // Don't allow deleting approved or paid expenses
+
   if (['Approved', 'Paid'].includes(expense.status)) {
     throw new Error('Cannot delete approved or paid expenses');
   }
@@ -187,18 +184,18 @@ export const rejectExpense = async (expenseId, reason = '') => {
 export const getExpenseStatistics = async (filters = {}) => {
   const stats = await Expense.getStatistics(filters);
   
-  // Get top expenses by amount
+ 
   const topExpenses = await Expense.find(filters)
     .sort({ amount: -1 })
     .limit(5)
     .populate('createdBy', 'firstName lastName')
     .select('expenseId description amount expenseType status expenseDate');
   
-  // Get monthly summary
+
   const currentYear = new Date().getFullYear();
   const monthlySummary = await Expense.getMonthlySummary(currentYear);
   
-  // Get expenses by type for current month
+
   const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   const endOfMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0);
   const expensesByType = await Expense.getByType(startOfMonth, endOfMonth);
@@ -241,7 +238,7 @@ export const exportExpensesToCSV = async (filters = {}) => {
     .populate('paidBy', 'firstName lastName')
     .sort({ expenseDate: -1 });
   
-  // Convert to CSV format
+  
   const headers = [
     'Expense ID',
     'Date',

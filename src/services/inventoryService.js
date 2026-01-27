@@ -1,18 +1,5 @@
 import Inventory from '../models/Inventory.js';
 
-// export const addItem = async (itemData) => {
-//     const { name, quantity, costPrice, sellingPrice } = itemData;
-
-//     const newItem = new Inventory({
-//         name,
-//         quantity,
-//         costPrice,
-//         sellingPrice
-//     });
-
-//     await newItem.save();
-//     return newItem;
-// };
 export const addItem = async (itemData) => {
     const { name, quantity, costPrice, sellingPrice } = itemData;
 

@@ -1,7 +1,6 @@
 import Sale from '../models/Sale.js';
 import PosService from '../models/PosService.js';
 
-// Helper function to format currency to Naira
 const formatCurrency = (amount) => {
     if (amount === null || amount === undefined || isNaN(amount)) return '₦0.00';
     
@@ -13,7 +12,6 @@ const formatCurrency = (amount) => {
     }).format(amount);
 };
 
-// Helper function to get date ranges
 const getDateRange = (period) => {
     const now = new Date();
     let startDate, endDate;
@@ -43,7 +41,6 @@ const getDateRange = (period) => {
     return { startDate, endDate };
 };
 
-// Get total sales for a period
 export const getTotalSales = async (period) => {
     const { startDate, endDate } = getDateRange(period);
     
@@ -69,7 +66,7 @@ export const getTotalSales = async (period) => {
         totalItemsSold: 0
     };
 
-    // Add formatted values
+  
     return {
         ...data,
         formattedRevenue: formatCurrency(data.totalRevenue),
@@ -79,7 +76,6 @@ export const getTotalSales = async (period) => {
     };
 };
 
-// Get top 10 most sold products for a period
 export const getTopProducts = async (period) => {
     const { startDate, endDate } = getDateRange(period);
     
@@ -125,7 +121,6 @@ export const getTopProducts = async (period) => {
         }
     ]);
 
-    // Add formatted values to each product
     return result.map(product => ({
         ...product,
         formattedRevenue: formatCurrency(product.totalRevenue),
@@ -133,7 +128,6 @@ export const getTopProducts = async (period) => {
     }));
 };
 
-// Get cashier sales performance for a period
 export const getCashierSales = async (period) => {
     const { startDate, endDate } = getDateRange(period);
     
@@ -182,7 +176,7 @@ export const getCashierSales = async (period) => {
         }
     ]);
 
-    // Add formatted values to each cashier
+   
     return result.map(cashier => ({
         ...cashier,
         formattedRevenue: formatCurrency(cashier.totalRevenue),
@@ -190,7 +184,6 @@ export const getCashierSales = async (period) => {
     }));
 };
 
-// Get comprehensive analytics for a period
 export const getAnalytics = async (period) => {
     const [totalSales, topProducts, cashierSales] = await Promise.all([
         getTotalSales(period),
@@ -212,7 +205,7 @@ export const getAnalytics = async (period) => {
     };
 };
 
-// Get sales trends (for charts/graphs)
+
 export const getSalesTrends = async (period) => {
     const { startDate, endDate } = getDateRange(period);
     let groupBy;
@@ -253,7 +246,6 @@ export const getSalesTrends = async (period) => {
     return result;
 };
 
-// Get POS service totals for a period
 export const getPosTotals = async (period) => {
     const { startDate, endDate } = getDateRange(period);
     
@@ -280,11 +272,10 @@ export const getPosTotals = async (period) => {
     };
 };
 
-// Get payment method analysis for a period
 export const getPaymentMethodAnalysis = async (period) => {
     const { startDate, endDate } = getDateRange(period);
     
-    // Sales by payment method
+
     const salesByPayment = await Sale.aggregate([
         {
             $match: {
@@ -301,7 +292,6 @@ export const getPaymentMethodAnalysis = async (period) => {
         }
     ]);
 
-    // POS services by payment method
     const posServicesByPayment = await PosService.aggregate([
         {
             $match: {
@@ -318,7 +308,7 @@ export const getPaymentMethodAnalysis = async (period) => {
         }
     ]);
 
-    // POS service charges by payment method
+
     const serviceChargesByPayment = await PosService.aggregate([
         {
             $match: {
@@ -341,11 +331,10 @@ export const getPaymentMethodAnalysis = async (period) => {
     };
 };
 
-// Get combined cash analytics
+
 export const getCombinedCashAnalytics = async (period) => {
     const { startDate, endDate } = getDateRange(period);
     
-    // Cash from sales
     const cashFromSales = await Sale.aggregate([
         {
             $match: {
@@ -362,7 +351,6 @@ export const getCombinedCashAnalytics = async (period) => {
         }
     ]);
 
-    // Cash from POS service charges
     const cashFromPosServices = await PosService.aggregate([
         {
             $match: {
@@ -391,7 +379,6 @@ export const getCombinedCashAnalytics = async (period) => {
         totalTransactions: salesCash.transactionCount + servicesCash.transactionCount
     };
 
-    // Add formatted values
     return {
         ...data,
         formattedTotalCashFromSales: formatCurrency(data.totalCashFromSales),
@@ -400,11 +387,10 @@ export const getCombinedCashAnalytics = async (period) => {
     };
 };
 
-// Get combined POS analytics
 export const getCombinedPosAnalytics = async (period) => {
     const { startDate, endDate } = getDateRange(period);
     
-    // POS sales by method
+   
     const posMethodSales = await Sale.aggregate([
         {
             $match: {
@@ -421,7 +407,6 @@ export const getCombinedPosAnalytics = async (period) => {
         }
     ]);
 
-    // POS services by method
     const posMethodServices = await PosService.aggregate([
         {
             $match: {
@@ -438,7 +423,6 @@ export const getCombinedPosAnalytics = async (period) => {
         }
     ]);
 
-    // Combine results by method
     const methods = ['Pos-Opay', 'Pos-Paralex', 'Transfer-Opay', 'Transfer-Parallex'];
     const combinedResults = methods.map(method => {
         const salesData = posMethodSales.find(item => item._id === method) || { totalAmount: 0, transactionCount: 0 };
@@ -455,7 +439,7 @@ export const getCombinedPosAnalytics = async (period) => {
             salesTransactions: salesData.transactionCount,
             serviceTransactions: serviceData.transactionCount,
             totalTransactions: salesData.transactionCount + serviceData.transactionCount,
-            // Add formatted values
+            
             formattedCombinedTotal: formatCurrency(combinedTotal),
             formattedTotalFromSales: formatCurrency(salesData.totalAmount),
             formattedTotalFromServices: formatCurrency(serviceData.totalAmount)

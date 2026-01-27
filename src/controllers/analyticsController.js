@@ -251,18 +251,14 @@ export const getCombinedPosAnalytics = async (req, res) => {
     }
 };
 
-// In your analyticsController.js
 export const getCashierDailyAnalytics = async (req, res) => {
   try {
-    const cashierId = req.user.id; // Get logged-in cashier ID
-    
-    // Get today's date
+    const cashierId = req.user.id; 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
 
-    // Get cashier's sales for today
     const todaySales = await Sale.find({
       soldBy: cashierId,
       createdAt: {
@@ -271,11 +267,10 @@ export const getCashierDailyAnalytics = async (req, res) => {
       }
     });
 
-    // Calculate metrics
+    
     const totalRevenue = todaySales.reduce((sum, sale) => sum + (sale.totalAmount || 0), 0);
     const totalTransactions = todaySales.length;
-    
-    // Get unique customers (if you have customer data)
+
     const uniqueCustomers = [...new Set(todaySales.map(sale => sale.customer?.toString()).filter(Boolean))];
 
     res.status(200).json({
@@ -284,8 +279,8 @@ export const getCashierDailyAnalytics = async (req, res) => {
         totalRevenue,
         totalTransactions,
         customersServed: uniqueCustomers.length,
-        todaySales: todaySales.slice(0, 5) // Return recent sales
-      }
+        todaySales: todaySales.slice(0, 5) 
+     }
     });
   } catch (error) {
     console.error('Error fetching cashier analytics:', error);

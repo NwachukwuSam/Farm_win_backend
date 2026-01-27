@@ -126,7 +126,6 @@ expenseSchema.index({ createdBy: 1 });
 expenseSchema.index({ department: 1 });
 expenseSchema.index({ amount: 1 });
 
-// Virtual for formatted date
 expenseSchema.virtual('formattedDate').get(function() {
   return this.expenseDate.toLocaleDateString('en-NG', {
     year: 'numeric',
@@ -135,7 +134,6 @@ expenseSchema.virtual('formattedDate').get(function() {
   });
 });
 
-// Pre-save middleware to generate expense ID if not provided
 expenseSchema.pre('save', function(next) {
   if (!this.expenseId) {
     this.expenseId = `EXP-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
@@ -143,7 +141,6 @@ expenseSchema.pre('save', function(next) {
   next();
 });
 
-// Method to approve expense
 expenseSchema.methods.approve = async function(userId) {
   this.status = 'Approved';
   this.approvedBy = userId;
@@ -151,7 +148,6 @@ expenseSchema.methods.approve = async function(userId) {
   return this.save();
 };
 
-// Method to mark as paid
 expenseSchema.methods.markAsPaid = async function(userId) {
   this.status = 'Paid';
   this.paidBy = userId;
@@ -159,13 +155,12 @@ expenseSchema.methods.markAsPaid = async function(userId) {
   return this.save();
 };
 
-// Method to reject expense
+
 expenseSchema.methods.reject = async function() {
   this.status = 'Rejected';
   return this.save();
 };
 
-// Static method to get statistics
 expenseSchema.statics.getStatistics = async function(filters = {}) {
   const stats = await this.aggregate([
     { $match: filters },
@@ -210,7 +205,6 @@ expenseSchema.statics.getStatistics = async function(filters = {}) {
   };
 };
 
-// Static method to get monthly summary
 expenseSchema.statics.getMonthlySummary = async function(year = new Date().getFullYear()) {
   const result = await this.aggregate([
     {
@@ -238,7 +232,7 @@ expenseSchema.statics.getMonthlySummary = async function(year = new Date().getFu
   return result;
 };
 
-// Static method to get expense by type
+
 expenseSchema.statics.getByType = async function(startDate, endDate) {
   const result = await this.aggregate([
     {

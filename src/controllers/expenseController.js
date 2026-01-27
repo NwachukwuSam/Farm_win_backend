@@ -18,7 +18,7 @@ export const createExpense = async (req, res) => {
       recurrence
     } = req.body;
 
-    // Validate required fields
+  
     if (!expenseType || !amount || !description || !paymentMethod) {
       return res.status(400).json({
         success: false,
@@ -468,13 +468,12 @@ export const exportExpenses = async (req, res) => {
 
     const { headers, rows } = await expenseService.exportExpensesToCSV(filters);
 
-    // Convert to CSV string
+    
     const csvContent = [
       headers.join(','),
       ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
     ].join('\n');
 
-    // Set headers for file download
     const filename = `expenses-${new Date().toISOString().split('T')[0]}.csv`;
     
     res.setHeader('Content-Type', 'text/csv');
