@@ -1,0 +1,1248 @@
+{
+  "info": {
+    "name": "Sales POS System - Complete API",
+    "description": "Complete Sales Record & POS Service Management System API with all 20 endpoints including username support and POS service functionality",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "2.0.0"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://sales-system-production.up.railway.app",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cashier_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "🏥 System Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "health"]
+            },
+            "description": "Check if the API is running and healthy"
+          },
+          "response": [
+            {
+              "name": "Health Check Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/health",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "health"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Sales POS System API is running\",\n  \"timestamp\": \"2026-01-07T19:30:00.000Z\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🔐 Authentication",
+      "item": [
+        {
+          "name": "Login (Username or Email)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.user.role === 'admin') {",
+                  "        pm.collectionVariables.set('admin_token', response.token);",
+                  "        console.log('Admin token saved:', response.token);",
+                  "    } else {",
+                  "        pm.collectionVariables.set('cashier_token', response.token);",
+                  "        console.log('Cashier token saved:', response.token);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrUsername\": \"admin\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Login with username or email. Supports both admin and cashier accounts."
+          },
+          "response": [
+            {
+              "name": "Admin Login Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emailOrUsername\": \"admin\",\n  \"password\": \"admin123\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/auth/login",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "auth", "login"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Login successful\",\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5MjQ4ODA5ZTA5ZmY2MDQ5MDMzY2NlMCIsImlhdCI6MTc2NzgxNzAxMywiZXhwIjoxNzY4NDIxODEzfQ.oT3ONjyNf51AaX4SlmJxBIyTQsmbRDQk-xhh7KaBxqE\",\n  \"user\": {\n    \"id\": \"69248809e09ff6049033cce0\",\n    \"firstName\": \"System\",\n    \"lastName\": \"Admin\",\n    \"username\": \"admin\",\n    \"email\": \"admin@pos.com\",\n    \"role\": \"admin\",\n    \"phoneNumber\": \"+1234567890\",\n    \"picture\": \"\"\n  }\n}"
+            },
+            {
+              "name": "Cashier Login Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emailOrUsername\": \"alice\",\n  \"password\": \"alice123\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/auth/login",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "auth", "login"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Login successful\",\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5NWViZjZlN2U5MDc1NzA1Yjc5ZDhiNCIsImlhdCI6MTc2NzgxNzA5MSwiZXhwIjoxNzY4NDIxODkxfQ.8eceP0oDRD2PqDw-jGDdsZp7s7BwzWbZYhwYkWe3uSA\",\n  \"user\": {\n    \"id\": \"695ebf6e7e9075705b79d8b4\",\n    \"firstName\": \"Alice\",\n    \"lastName\": \"Johnson\",\n    \"username\": \"alice\",\n    \"email\": \"alice@pos.com\",\n    \"role\": \"cashier\",\n    \"phoneNumber\": \"+1234567892\",\n    \"picture\": \"\"\n  }\n}"
+            },
+            {
+              "name": "Invalid Credentials",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emailOrUsername\": \"admin\",\n  \"password\": \"wrongpassword\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/auth/login",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "auth", "login"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Invalid credentials\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get User Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "me"]
+            },
+            "description": "Get the profile of the currently authenticated user"
+          },
+          "response": [
+            {
+              "name": "Get Profile Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/auth/me",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "auth", "me"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"user\": {\n    \"_id\": \"69248809e09ff6049033cce0\",\n    \"firstName\": \"System\",\n    \"lastName\": \"Admin\",\n    \"username\": \"admin\",\n    \"email\": \"admin@pos.com\",\n    \"phoneNumber\": \"+1234567890\",\n    \"picture\": \"\",\n    \"role\": \"admin\",\n    \"createdAt\": \"2025-11-25T09:42:17.123Z\",\n    \"updatedAt\": \"2026-01-07T19:30:00.000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Register Cashier (Admin Only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"username\": \"johndoe\",\n  \"email\": \"john@pos.com\",\n  \"password\": \"john123\",\n  \"phoneNumber\": \"+1234567891\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register-cashier",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "register-cashier"]
+            },
+            "description": "Register a new cashier account (Admin only). Requires username, email, and other details."
+          },
+          "response": [
+            {
+              "name": "Register Cashier Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"username\": \"johndoe\",\n  \"email\": \"john@pos.com\",\n  \"password\": \"john123\",\n  \"phoneNumber\": \"+1234567891\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/auth/register-cashier",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "auth", "register-cashier"]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Cashier registered successfully\",\n  \"user\": {\n    \"id\": \"695ec0237e9075705b79d8bc\",\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"username\": \"johndoe\",\n    \"email\": \"john@pos.com\",\n    \"role\": \"cashier\",\n    \"phoneNumber\": \"+1234567891\",\n    \"picture\": \"\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "📦 Inventory Management",
+      "item": [
+        {
+          "name": "Get All Items",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/inventory",
+              "host": ["{{base_url}}"],
+              "path": ["api", "inventory"]
+            },
+            "description": "Get all inventory items. Available to both admin and cashier."
+          },
+          "response": [
+            {
+              "name": "Get All Items Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/inventory",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "inventory"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"items\": [\n    {\n      \"_id\": \"69258906c317dd67a4924182\",\n      \"name\": \"Wireless Mouse\",\n      \"quantity\": 188,\n      \"costPrice\": 1500,\n      \"sellingPrice\": 2500,\n      \"createdAt\": \"2025-11-25T10:46:30.223Z\",\n      \"updatedAt\": \"2025-11-25T10:54:45.738Z\"\n    },\n    {\n      \"_id\": \"692586c43b79b182badb93f1\",\n      \"name\": \"Test Product\",\n      \"quantity\": 8,\n      \"costPrice\": 500,\n      \"sellingPrice\": 1000,\n      \"createdAt\": \"2025-11-25T10:36:52.469Z\",\n      \"updatedAt\": \"2025-11-25T10:36:52.703Z\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Add Item (Admin Only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bluetooth Headphones\",\n  \"quantity\": 50,\n  \"costPrice\": 3000,\n  \"sellingPrice\": 5000\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/inventory",
+              "host": ["{{base_url}}"],
+              "path": ["api", "inventory"]
+            },
+            "description": "Add a new inventory item (Admin only)"
+          },
+          "response": [
+            {
+              "name": "Add Item Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Bluetooth Headphones\",\n  \"quantity\": 50,\n  \"costPrice\": 3000,\n  \"sellingPrice\": 5000\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/inventory",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "inventory"]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Inventory item added successfully\",\n  \"item\": {\n    \"_id\": \"695ec1234567890123456789\",\n    \"name\": \"Bluetooth Headphones\",\n    \"quantity\": 50,\n    \"costPrice\": 3000,\n    \"sellingPrice\": 5000,\n    \"createdAt\": \"2026-01-07T19:30:00.000Z\",\n    \"updatedAt\": \"2026-01-07T19:30:00.000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Item (Admin Only)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Wireless Gaming Mouse\",\n  \"quantity\": 200,\n  \"costPrice\": 1600,\n  \"sellingPrice\": 2800\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/inventory/:id",
+              "host": ["{{base_url}}"],
+              "path": ["api", "inventory", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "69258906c317dd67a4924182"
+                }
+              ]
+            },
+            "description": "Update an existing inventory item (Admin only)"
+          },
+          "response": [
+            {
+              "name": "Update Item Success",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Wireless Gaming Mouse\",\n  \"quantity\": 200,\n  \"costPrice\": 1600,\n  \"sellingPrice\": 2800\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/inventory/69258906c317dd67a4924182",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "inventory", "69258906c317dd67a4924182"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Inventory item updated successfully\",\n  \"item\": {\n    \"_id\": \"69258906c317dd67a4924182\",\n    \"name\": \"Wireless Gaming Mouse\",\n    \"quantity\": 200,\n    \"costPrice\": 1600,\n    \"sellingPrice\": 2800,\n    \"createdAt\": \"2025-11-25T10:46:30.223Z\",\n    \"updatedAt\": \"2026-01-07T19:30:00.000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Refill Stock (Admin Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantityToAdd\": 100\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/inventory/:id/refill",
+              "host": ["{{base_url}}"],
+              "path": ["api", "inventory", ":id", "refill"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "69258906c317dd67a4924182"
+                }
+              ]
+            },
+            "description": "Refill stock quantity for an inventory item (Admin only)"
+          },
+          "response": [
+            {
+              "name": "Refill Stock Success",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantityToAdd\": 100\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/inventory/69258906c317dd67a4924182/refill",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "inventory", "69258906c317dd67a4924182", "refill"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Inventory quantity updated successfully\",\n  \"item\": {\n    \"_id\": \"69258906c317dd67a4924182\",\n    \"name\": \"Wireless Gaming Mouse\",\n    \"quantity\": 300,\n    \"costPrice\": 1600,\n    \"sellingPrice\": 2800,\n    \"createdAt\": \"2025-11-25T10:46:30.223Z\",\n    \"updatedAt\": \"2026-01-07T19:30:00.000Z\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🛒 Sales Management",
+      "item": [
+        {
+          "name": "Record Sale",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cashier_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemId\": \"69258906c317dd67a4924182\",\n  \"quantity\": 2,\n  \"paymentMethod\": \"Cash\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/sales",
+              "host": ["{{base_url}}"],
+              "path": ["api", "sales"]
+            },
+            "description": "Record a sale transaction. Available to both admin and cashier."
+          },
+          "response": [
+            {
+              "name": "Record Sale Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{cashier_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"itemId\": \"69258906c317dd67a4924182\",\n  \"quantity\": 2,\n  \"paymentMethod\": \"Cash\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/sales",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "sales"]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Sale recorded successfully\",\n  \"sale\": {\n    \"_id\": \"695ec2345678901234567890\",\n    \"item\": \"69258906c317dd67a4924182\",\n    \"unitPrice\": 2800,\n    \"quantity\": 2,\n    \"totalAmount\": 5600,\n    \"paymentMethod\": \"Cash\",\n    \"soldBy\": \"695ebf6e7e9075705b79d8b4\",\n    \"createdAt\": \"2026-01-07T19:30:00.000Z\",\n    \"updatedAt\": \"2026-01-07T19:30:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "Insufficient Inventory",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{cashier_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"itemId\": \"69258906c317dd67a4924182\",\n  \"quantity\": 500,\n  \"paymentMethod\": \"Cash\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/sales",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "sales"]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Insufficient inventory. Available: 298\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🏦 POS Service Management",
+      "item": [
+        {
+          "name": "Record POS Service Transaction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cashier_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"transactionType\": \"Withdrawal\",\n  \"transactionAmount\": 10000,\n  \"serviceCharge\": 200,\n  \"serviceChargePaymentMethod\": \"Cash\",\n  \"transactionMethod\": \"Pos-Wema\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/pos-service",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pos-service"]
+            },
+            "description": "Record a POS service transaction (Withdrawal, Deposit, Transfer)"
+          },
+          "response": [
+            {
+              "name": "Record POS Service Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{cashier_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"transactionType\": \"Withdrawal\",\n  \"transactionAmount\": 10000,\n  \"serviceCharge\": 200,\n  \"serviceChargePaymentMethod\": \"Cash\",\n  \"transactionMethod\": \"Pos-Wema\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/pos-service",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "pos-service"]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"POS service transaction recorded successfully\",\n  \"posService\": {\n    \"_id\": \"695ec3456789012345678901\",\n    \"transactionType\": \"Withdrawal\",\n    \"transactionAmount\": 10000,\n    \"serviceCharge\": 200,\n    \"serviceChargePaymentMethod\": \"Cash\",\n    \"transactionMethod\": \"Pos-Wema\",\n    \"processedBy\": \"695ebf6e7e9075705b79d8b4\",\n    \"createdAt\": \"2026-01-07T19:30:00.000Z\",\n    \"updatedAt\": \"2026-01-07T19:30:00.000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get POS Service Transactions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/pos-service",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pos-service"]
+            },
+            "description": "Get all POS service transactions"
+          },
+          "response": [
+            {
+              "name": "Get POS Services Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/pos-service",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "pos-service"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"posServices\": [\n    {\n      \"_id\": \"695ec3456789012345678901\",\n      \"transactionType\": \"Withdrawal\",\n      \"transactionAmount\": 10000,\n      \"serviceCharge\": 200,\n      \"serviceChargePaymentMethod\": \"Cash\",\n      \"transactionMethod\": \"Pos-Wema\",\n      \"processedBy\": {\n        \"_id\": \"695ebf6e7e9075705b79d8b4\",\n        \"firstName\": \"Alice\",\n        \"lastName\": \"Johnson\",\n        \"email\": \"alice@pos.com\"\n      },\n      \"createdAt\": \"2026-01-07T19:30:00.000Z\",\n      \"updatedAt\": \"2026-01-07T19:30:00.000Z\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+
+      "name": "📊 Sales Analytics (Admin Only)",
+      "item": [
+        {
+          "name": "Complete Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/analytics/daily",
+              "host": ["{{base_url}}"],
+              "path": ["api", "analytics", "daily"]
+            },
+            "description": "Get complete analytics including total sales, top products, and cashier performance. Periods: daily, weekly, monthly, yearly"
+          },
+          "response": [
+            {
+              "name": "Daily Analytics Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/daily",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "daily"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Daily analytics retrieved successfully\",\n  \"analytics\": {\n    \"period\": \"daily\",\n    \"dateRange\": {\n      \"startDate\": \"2026-01-07\",\n      \"endDate\": \"2026-01-07\"\n    },\n    \"totalSales\": {\n      \"totalRevenue\": 15600,\n      \"totalTransactions\": 4,\n      \"totalItemsSold\": 8\n    },\n    \"topProducts\": [\n      {\n        \"_id\": \"69258906c317dd67a4924182\",\n        \"productName\": \"Wireless Gaming Mouse\",\n        \"totalQuantitySold\": 5,\n        \"totalRevenue\": 14000,\n        \"transactionCount\": 3,\n        \"averagePrice\": 2800\n      },\n      {\n        \"_id\": \"692586c43b79b182badb93f1\",\n        \"productName\": \"Test Product\",\n        \"totalQuantitySold\": 3,\n        \"totalRevenue\": 3000,\n        \"transactionCount\": 2,\n        \"averagePrice\": 1000\n      }\n    ],\n    \"cashierSales\": [\n      {\n        \"_id\": \"695ebf6e7e9075705b79d8b4\",\n        \"cashierName\": \"Alice Johnson\",\n        \"cashierUsername\": \"alice\",\n        \"cashierEmail\": \"alice@pos.com\",\n        \"totalRevenue\": 8400,\n        \"totalTransactions\": 2,\n        \"totalItemsSold\": 4,\n        \"averageTransactionValue\": 4200\n      },\n      {\n        \"_id\": \"69248809e09ff6049033cce0\",\n        \"cashierName\": \"System Admin\",\n        \"cashierUsername\": \"admin\",\n        \"cashierEmail\": \"admin@pos.com\",\n        \"totalRevenue\": 7200,\n        \"totalTransactions\": 2,\n        \"totalItemsSold\": 4,\n        \"averageTransactionValue\": 3600\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Total Sales",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/analytics/monthly/total-sales",
+              "host": ["{{base_url}}"],
+              "path": ["api", "analytics", "monthly", "total-sales"]
+            },
+            "description": "Get total sales summary for a specific period"
+          },
+          "response": [
+            {
+              "name": "Monthly Total Sales Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/monthly/total-sales",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "monthly", "total-sales"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Monthly total sales retrieved successfully\",\n  \"totalSales\": {\n    \"totalRevenue\": 135460,\n    \"totalTransactions\": 38,\n    \"totalItemsSold\": 107\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Top Products",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/analytics/weekly/top-products",
+              "host": ["{{base_url}}"],
+              "path": ["api", "analytics", "weekly", "top-products"]
+            },
+            "description": "Get top 10 best-selling products for a specific period"
+          },
+          "response": [
+            {
+              "name": "Weekly Top Products Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/weekly/top-products",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "weekly", "top-products"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Top 10 products for weekly period retrieved successfully\",\n  \"topProducts\": [\n    {\n      \"_id\": \"69258906c317dd67a4924182\",\n      \"productName\": \"Wireless Gaming Mouse\",\n      \"totalQuantitySold\": 15,\n      \"totalRevenue\": 42000,\n      \"transactionCount\": 8,\n      \"averagePrice\": 2800\n    },\n    {\n      \"_id\": \"69317a0f528e102dba8ab6e5\",\n      \"productName\": \"Test Item 1764850191160\",\n      \"totalQuantitySold\": 12,\n      \"totalRevenue\": 1200,\n      \"transactionCount\": 6,\n      \"averagePrice\": 100\n    },\n    {\n      \"_id\": \"692586c43b79b182badb93f1\",\n      \"productName\": \"Test Product\",\n      \"totalQuantitySold\": 8,\n      \"totalRevenue\": 8000,\n      \"transactionCount\": 4,\n      \"averagePrice\": 1000\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Cashier Performance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/analytics/monthly/cashier-sales",
+              "host": ["{{base_url}}"],
+              "path": ["api", "analytics", "monthly", "cashier-sales"]
+            },
+            "description": "Get cashier sales performance for a specific period"
+          },
+          "response": [
+            {
+              "name": "Monthly Cashier Sales Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/monthly/cashier-sales",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "monthly", "cashier-sales"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Cashier sales for monthly period retrieved successfully\",\n  \"cashierSales\": [\n    {\n      \"_id\": \"69248809e09ff6049033cce0\",\n      \"cashierName\": \"System Admin\",\n      \"cashierUsername\": \"admin\",\n      \"cashierEmail\": \"admin@pos.com\",\n      \"totalRevenue\": 67500,\n      \"totalTransactions\": 15,\n      \"totalItemsSold\": 42,\n      \"averageTransactionValue\": 4500\n    },\n    {\n      \"_id\": \"695ebf6e7e9075705b79d8b4\",\n      \"cashierName\": \"Alice Johnson\",\n      \"cashierUsername\": \"alice\",\n      \"cashierEmail\": \"alice@pos.com\",\n      \"totalRevenue\": 45680,\n      \"totalTransactions\": 14,\n      \"totalItemsSold\": 38,\n      \"averageTransactionValue\": 3262.86\n    },\n    {\n      \"_id\": \"692495b72ec00ee020bf4e8b\",\n      \"cashierName\": \"John Doe\",\n      \"cashierUsername\": \"johndoe\",\n      \"cashierEmail\": \"john@pos.com\",\n      \"totalRevenue\": 22280,\n      \"totalTransactions\": 9,\n      \"totalItemsSold\": 27,\n      \"averageTransactionValue\": 2475.56\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Sales Trends",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/analytics/weekly/trends",
+              "host": ["{{base_url}}"],
+              "path": ["api", "analytics", "weekly", "trends"]
+            },
+            "description": "Get sales trends for charts and visualization"
+          },
+          "response": [
+            {
+              "name": "Weekly Trends Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/weekly/trends",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "weekly", "trends"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Sales trends for weekly period retrieved successfully\",\n  \"trends\": [\n    {\n      \"_id\": 1,\n      \"totalRevenue\": 18500,\n      \"totalTransactions\": 6\n    },\n    {\n      \"_id\": 2,\n      \"totalRevenue\": 24800,\n      \"totalTransactions\": 8\n    },\n    {\n      \"_id\": 3,\n      \"totalRevenue\": 31200,\n      \"totalTransactions\": 10\n    },\n    {\n      \"_id\": 4,\n      \"totalRevenue\": 15600,\n      \"totalTransactions\": 4\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "📊 POS Service Analytics (Admin Only)",
+      "item": [
+        {
+          "name": "POS Service Totals",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/analytics/daily/pos-totals",
+              "host": ["{{base_url}}"],
+              "path": ["api", "analytics", "daily", "pos-totals"]
+            },
+            "description": "Get POS service transaction totals for a specific period"
+          },
+          "response": [
+            {
+              "name": "Daily POS Totals Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/daily/pos-totals",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "daily", "pos-totals"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"POS service totals for daily period retrieved successfully\",\n  \"posTotals\": {\n    \"totalTransactionAmount\": 25000,\n    \"totalServiceCharge\": 500,\n    \"totalTransactions\": 3\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Payment Method Analysis",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/analytics/weekly/payment-method-analysis",
+              "host": ["{{base_url}}"],
+              "path": ["api", "analytics", "weekly", "payment-method-analysis"]
+            },
+            "description": "Get detailed payment method breakdown for sales and POS services"
+          },
+          "response": [
+            {
+              "name": "Weekly Payment Analysis Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/weekly/payment-method-analysis",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "weekly", "payment-method-analysis"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Payment method analysis for weekly period retrieved successfully\",\n  \"analysis\": {\n    \"salesByPaymentMethod\": [\n      {\n        \"_id\": \"Cash\",\n        \"totalAmount\": 45600,\n        \"transactionCount\": 12\n      },\n      {\n        \"_id\": \"Pos-Wema\",\n        \"totalAmount\": 28000,\n        \"transactionCount\": 8\n      },\n      {\n        \"_id\": \"Transfer-UBA\",\n        \"totalAmount\": 16400,\n        \"transactionCount\": 5\n      }\n    ],\n    \"posServicesByPaymentMethod\": [\n      {\n        \"_id\": \"Pos-Wema\",\n        \"totalAmount\": 85000,\n        \"totalServiceCharge\": 1700,\n        \"transactionCount\": 8\n      },\n      {\n        \"_id\": \"Pos-UBA\",\n        \"totalAmount\": 65000,\n        \"totalServiceCharge\": 1300,\n        \"transactionCount\": 6\n      }\n    ],\n    \"serviceChargesByPaymentMethod\": [\n      {\n        \"_id\": \"Cash\",\n        \"totalServiceCharge\": 2100,\n        \"transactionCount\": 10\n      },\n      {\n        \"_id\": \"POS\",\n        \"totalServiceCharge\": 900,\n        \"transactionCount\": 4\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Combined Cash Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/analytics/monthly/combined-cash",
+              "host": ["{{base_url}}"],
+              "path": ["api", "analytics", "monthly", "combined-cash"]
+            },
+            "description": "Get combined cash analytics from both sales and POS services"
+          },
+          "response": [
+            {
+              "name": "Monthly Combined Cash Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/monthly/combined-cash",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "monthly", "combined-cash"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Combined cash analytics for monthly period retrieved successfully\",\n  \"cashAnalytics\": {\n    \"totalCashFromSales\": 78400,\n    \"totalCashFromServices\": 12600,\n    \"totalCombinedCash\": 91000,\n    \"salesTransactions\": 18,\n    \"serviceTransactions\": 24,\n    \"totalTransactions\": 42\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Combined POS Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/analytics/yearly/combined-pos",
+              "host": ["{{base_url}}"],
+              "path": ["api", "analytics", "yearly", "combined-pos"]
+            },
+            "description": "Get combined POS analytics from both sales and POS services by method"
+          },
+          "response": [
+            {
+              "name": "Yearly Combined POS Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/analytics/yearly/combined-pos",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "analytics", "yearly", "combined-pos"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Combined POS analytics for yearly period retrieved successfully\",\n  \"posAnalytics\": [\n    {\n      \"method\": \"Pos-Wema\",\n      \"totalFromSales\": 156800,\n      \"totalFromServices\": 485000,\n      \"totalServiceCharges\": 9700,\n      \"combinedTotal\": 641800,\n      \"salesTransactions\": 42,\n      \"serviceTransactions\": 58,\n      \"totalTransactions\": 100\n    },\n    {\n      \"method\": \"Pos-UBA\",\n      \"totalFromSales\": 124600,\n      \"totalFromServices\": 378000,\n      \"totalServiceCharges\": 7560,\n      \"combinedTotal\": 502600,\n      \"salesTransactions\": 35,\n      \"serviceTransactions\": 45,\n      \"totalTransactions\": 80\n    },\n    {\n      \"method\": \"Transfer-UBA\",\n      \"totalFromSales\": 89200,\n      \"totalFromServices\": 245000,\n      \"totalServiceCharges\": 4900,\n      \"combinedTotal\": 334200,\n      \"salesTransactions\": 28,\n      \"serviceTransactions\": 32,\n      \"totalTransactions\": 60\n    },\n    {\n      \"method\": \"Transfer-Wema\",\n      \"totalFromSales\": 67400,\n      \"totalFromServices\": 198000,\n      \"totalServiceCharges\": 3960,\n      \"combinedTotal\": 265400,\n      \"salesTransactions\": 22,\n      \"serviceTransactions\": 28,\n      \"totalTransactions\": 50\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
