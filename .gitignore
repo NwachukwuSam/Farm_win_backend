@@ -2,6 +2,9 @@ node_modules
 test-*.js
 verify_duplicate_prevention.js
 
+# VS Code settings (personal preferences)
+.vscode/
+
 # Documentation files
 *.md
 
