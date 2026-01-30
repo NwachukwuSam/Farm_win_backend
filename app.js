@@ -15,6 +15,25 @@ app.use('/api/pos-service', (await import('./src/routes/posService.js')).default
 app.use('/api/analytics', (await import('./src/routes/analytics.js')).default);
 app.use('/api/expenses', (await import('./src/routes/expense.js')).default);
 
+
+function printBanner() {
+    console.log('\n');
+    console.log('╔══════════════════════════════════════════════════════════════════════════════╗');
+    console.log('║                                                                              ║');
+    console.log('║   ███████╗ █████╗ ██╗     ███████╗███████╗    ██████╗  ██████╗ ███████╗      ║');
+    console.log('║   ██╔════╝██╔══██╗██║     ██╔════╝██╔════╝    ██╔══██╗██╔═══██╗██╔════╝      ║');
+    console.log('║   ███████╗███████║██║     █████╗  ███████╗    ██████╔╝██║   ██║███████╗      ║');
+    console.log('║   ╚════██║██╔══██║██║     ██╔══╝  ╚════██║    ██╔═══╝ ██║   ██║╚════██║      ║');
+    console.log('║   ███████║██║  ██║███████╗███████╗███████║    ██║     ╚██████╔╝███████║      ║');
+    console.log('║   ╚══════╝╚═╝  ╚═╝╚══════╝╚══════╝╚══════╝    ╚═╝      ╚═════╝ ╚══════╝      ║');
+    console.log('║                                                                              ║');
+    console.log('║                    🏪 POINT OF SALE MANAGEMENT SYSTEM 🏪                     ║');
+    console.log('║                                                                              ║');
+    console.log('╚══════════════════════════════════════════════════════════════════════════════╝');
+    console.log('\n');
+}
+printBanner();
+
 app.get('/api/health', (req, res) => {
     res.json({
         success: true,

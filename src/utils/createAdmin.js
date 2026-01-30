@@ -17,18 +17,22 @@ const createDefaultAdmin = async () => {
         }
 
         const admin = new User({
-            firstName: 'System',
-            lastName: 'Admin',
-            email: 'admin@pos.com',
-            password: 'admin123',
+            firstName: 'Ibrahim',
+            lastName: 'Suleiman',
+            username: 'Soggy',
+            email: 'ibrahim@pos.com',
+            password: 'Ibra@1675',
             phoneNumber: '+1234567890',
-            role: 'admin'
+            role: 'admin',
+            picture: ''
         });
 
         await admin.save();
-        console.log('✅ Default admin created successfully!');
-        console.log('📧 Email: admin@pos.com');
-        console.log('🔑 Password: admin123');
+        console.log('✅ Admin user created successfully!');
+        console.log('� EName: Ibrahim Suleiman');
+        console.log('🔑 Username: Soggy');
+        console.log('📧 Email: ibrahim@pos.com');
+        console.log('🔐 Password: Ibra@1675');
         console.log('⚠️  Please change the password after first login!');
 
     } catch (error) {
