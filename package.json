@@ -9,6 +9,8 @@
     "dev": "nodemon app.js",
     "create-admin": "node src/utils/createAdmin.js",
     "migrate-db": "node migrate-database.js",
+    "keep-alive": "node keep-alive.js",
+    "keep-alive-advanced": "node keep-alive-advanced.js",
     "build": "echo 'No build step required for Node.js backend'",
     "test": "echo 'No tests specified'"
   },
