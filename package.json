@@ -3,14 +3,11 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Sales Record & POS Service Management System",
-  "main": "app.js",
+  "main": "app-v2.js",
   "scripts": {
-    "start": "node app.js",
-    "dev": "nodemon app.js",
+    "start": "node app-v2.js",
+    "dev": "nodemon app-v2.js",
     "create-admin": "node src/utils/createAdmin.js",
-    "migrate-db": "node migrate-database.js",
-    "keep-alive": "node keep-alive.js",
-    "keep-alive-advanced": "node keep-alive-advanced.js",
     "build": "echo 'No build step required for Node.js backend'",
     "test": "echo 'No tests specified'"
   },
