@@ -3,8 +3,10 @@ services:
     name: sales-pos-api
     env: node
     plan: free
+    region: oregon
     buildCommand: npm install
     startCommand: npm start
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
@@ -13,4 +15,5 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: MONGODB_URI
-        value: mongodb+srv://sales_book_db:jcjvfsDtGkwoM8z3@salesbook.nkan5iy.mongodb.net/sales_pos_db?retryWrites=true&w=majority
+        value: mongodb+srv://sales_book_db:jcjvfsDtGkwoM8z3@salesbook.nkan5iy.mongodb.net/farm_win_db?retryWrites=true&w=majority
+        sync: false

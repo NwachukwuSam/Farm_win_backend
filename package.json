@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Sales Record & POS Service Management System",
-  "main": "app-v2.js",
+  "main": "app.js",
   "scripts": {
-    "start": "node app-v2.js",
-    "dev": "nodemon app-v2.js",
+    "start": "node app.js",
+    "dev": "nodemon app.js",
     "create-admin": "node src/utils/createAdmin.js",
     "build": "echo 'No build step required for Node.js backend'",
     "test": "echo 'No tests specified'"
