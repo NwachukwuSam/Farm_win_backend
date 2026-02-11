@@ -4,7 +4,8 @@ import {
     getProfitAnalysis,
     getInventoryAnalytics,
     getUserPerformance,
-    getFinancialSummary
+    getFinancialSummary,
+    getProductSalesCount
 } from '../controllers/analyticsController.js';
 import { canViewReports, canViewProfits, authenticate } from '../middleware/auth.js';
 
@@ -18,5 +19,6 @@ router.get('/financial-summary', canViewProfits, getFinancialSummary);
 // Routes that require reports viewing permission
 router.get('/inventory', canViewReports, getInventoryAnalytics);
 router.get('/user-performance', canViewReports, getUserPerformance);
+router.get('/product-sales-count', canViewReports, getProductSalesCount);
 
 export default router;

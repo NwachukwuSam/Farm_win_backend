@@ -8,6 +8,7 @@
     "start": "node app.js",
     "dev": "nodemon app.js",
     "create-admin": "node src/utils/createAdmin.js",
+    "add-mock-data": "node src/utils/addMockProductsAndSales.js",
     "build": "echo 'No build step required for Node.js backend'",
     "test": "echo 'No tests specified'"
   },

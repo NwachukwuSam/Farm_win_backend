@@ -365,3 +365,119 @@ export const getFinancialSummary = async (req, res) => {
         });
     }
 };
+
+export const getProductSalesCount = async (req, res) => {
+    try {
+        const { period = 'monthly' } = req.query;
+        
+        // Define date ranges based on period
+        const now = new Date();
+        let startDate, endDate;
+        
+        switch (period) {
+            case 'daily':
+                startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+                break;
+            case 'weekly':
+                const weekStart = now.getDate() - now.getDay();
+                startDate = new Date(now.getFullYear(), now.getMonth(), weekStart);
+                endDate = new Date(now.getFullYear(), now.getMonth(), weekStart + 7);
+                break;
+            case 'monthly':
+                startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+                endDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+                break;
+            case 'yearly':
+                startDate = new Date(now.getFullYear(), 0, 1);
+                endDate = new Date(now.getFullYear() + 1, 0, 1);
+                break;
+            default:
+                return res.status(400).json({
+                    success: false,
+                    message: 'Invalid period. Use: daily, weekly, monthly, or yearly'
+                });
+        }
+
+        // Get all active products
+        const allProducts = await Product.find({ isActive: true })
+            .select('productId name category sellingPrice costPrice quantityAvailable')
+            .lean();
+
+        // Get sales data for the period
+        const salesData = await Sale.aggregate([
+            {
+                $match: {
+                    createdAt: { $gte: startDate, $lt: endDate },
+                    status: 'completed'
+                }
+            },
+            { $unwind: '$items' },
+            {
+                $group: {
+                    _id: '$items.itemId',
+                    quantitySold: { $sum: '$items.quantitySold' },
+                    totalRevenue: { $sum: '$items.totalAmount' },
+                    totalProfit: { $sum: '$items.itemProfit' },
+                    transactionCount: { $sum: 1 }
+                }
+            }
+        ]);
+
+        // Create a map for quick lookup
+        const salesMap = new Map();
+        salesData.forEach(sale => {
+            salesMap.set(sale._id.toString(), sale);
+        });
+
+        // Combine all products with their sales data
+        const productSalesCount = allProducts.map(product => {
+            const sales = salesMap.get(product._id.toString()) || {
+                quantitySold: 0,
+                totalRevenue: 0,
+                totalProfit: 0,
+                transactionCount: 0
+            };
+
+            return {
+                productId: product.productId,
+                productName: product.name,
+                category: product.category,
+                sellingPrice: product.sellingPrice,
+                costPrice: product.costPrice,
+                currentStock: product.quantityAvailable,
+                quantitySold: sales.quantitySold,
+                totalRevenue: sales.totalRevenue,
+                totalProfit: sales.totalProfit,
+                transactionCount: sales.transactionCount,
+                profitMargin: sales.totalRevenue > 0 
+                    ? ((sales.totalProfit / sales.totalRevenue) * 100).toFixed(2) 
+                    : 0
+            };
+        });
+
+        // Sort by quantity sold (descending)
+        productSalesCount.sort((a, b) => b.quantitySold - a.quantitySold);
+
+        res.json({
+            success: true,
+            data: {
+                period,
+                dateRange: {
+                    startDate: startDate.toISOString(),
+                    endDate: endDate.toISOString()
+                },
+                totalProducts: productSalesCount.length,
+                productsWithSales: productSalesCount.filter(p => p.quantitySold > 0).length,
+                productsWithoutSales: productSalesCount.filter(p => p.quantitySold === 0).length,
+                products: productSalesCount
+            }
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: 'Failed to fetch product sales count',
+            error: error.message
+        });
+    }
+};
