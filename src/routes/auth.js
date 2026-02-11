@@ -1,6 +1,6 @@
 import express from 'express';
-import { register, login } from '../controllers/authController.js';
-import { authenticate } from '../middleware/auth.js';
+import { register, login, createUser, getAllUsers, updateUser, deleteUser } from '../controllers/authController.js';
+import { authenticate, canManageUsers } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -33,5 +33,11 @@ router.get('/profile', authenticate, async (req, res) => {
         });
     }
 });
+
+// Admin-only user management routes
+router.post('/users', canManageUsers, createUser);
+router.get('/users', canManageUsers, getAllUsers);
+router.put('/users/:id', canManageUsers, updateUser);
+router.delete('/users/:id', canManageUsers, deleteUser);
 
 export default router;

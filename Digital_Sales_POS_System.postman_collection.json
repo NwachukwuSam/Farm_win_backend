@@ -102,6 +102,92 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "Create User (Admin Only)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Smith\",\n  \"username\": \"janesmith\",\n  \"email\": \"jane@example.com\",\n  \"password\": \"SecurePass123!\",\n  \"phoneNumber\": \"+2348098765432\",\n  \"role\": \"accountant\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/users",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "users"]
+						},
+						"description": "Admin can create users with any role: admin, accountant, manager, sales_staff"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Users (Admin Only)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/auth/users",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "users"]
+						},
+						"description": "Get list of all users in the system"
+					},
+					"response": []
+				},
+				{
+					"name": "Update User (Admin Only)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstName\": \"Jane Updated\",\n  \"role\": \"manager\",\n  \"isActive\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/users/:id",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "users", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "698c76309230e44edb9a089e"
+								}
+							]
+						},
+						"description": "Update user details including role and active status"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete User (Admin Only)",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/auth/users/:id",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "users", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "698c76309230e44edb9a089e"
+								}
+							]
+						},
+						"description": "Soft delete user (sets isActive to false)"
+					},
+					"response": []
 				}
 			]
 		},
