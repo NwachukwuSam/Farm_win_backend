@@ -1,0 +1,939 @@
+{
+	"info": {
+		"_postman_id": "farm-win-pos-2024",
+		"name": "Digital Sales & POS System API",
+		"description": "Complete API documentation for Digital Sales & Inventory Book System with enhanced analytics",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{auth_token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:5000/api",
+			"type": "string"
+		},
+		{
+			"key": "auth_token",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Authentication",
+			"item": [
+				{
+					"name": "Register User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"username\": \"johndoe\",\n  \"email\": \"john@example.com\",\n  \"password\": \"SecurePass123!\",\n  \"phoneNumber\": \"+2348012345678\",\n  \"role\": \"sales\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/register",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "register"]
+						}
+					},
+					"response": []
+				}
+,
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.collectionVariables.set(\"auth_token\", jsonData.data.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"Soggy\",\n  \"password\": \"Ibra@1675\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/login",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "login"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Profile",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/auth/profile",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "profile"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+
+		{
+			"name": "Products",
+			"item": [
+				{
+					"name": "Get All Products",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": ["{{base_url}}"],
+							"path": ["products"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Product by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products/:id",
+							"host": ["{{base_url}}"],
+							"path": ["products", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "698c75e09230e44edb9a0899"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Product Categories",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products/categories",
+							"host": ["{{base_url}}"],
+							"path": ["products", "categories"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Low Stock Products",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products/low-stock",
+							"host": ["{{base_url}}"],
+							"path": ["products", "low-stock"]
+						}
+					},
+					"response": []
+				},
+				{
+
+					"name": "Create Product",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Samsung Galaxy S24\",\n  \"category\": \"Electronics\",\n  \"description\": \"Latest Samsung flagship phone\",\n  \"costPrice\": 500000,\n  \"sellingPrice\": 650000,\n  \"quantityAvailable\": 20,\n  \"reorderLevel\": 5,\n  \"unit\": \"piece\",\n  \"supplier\": {\n    \"name\": \"Tech Distributors Ltd\",\n    \"contact\": \"+2348012345678\",\n    \"email\": \"sales@techdist.com\"\n  }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/products",
+							"host": ["{{base_url}}"],
+							"path": ["products"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Product",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sellingPrice\": 680000,\n  \"quantityAvailable\": 25\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/products/:id",
+							"host": ["{{base_url}}"],
+							"path": ["products", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "698c75e09230e44edb9a0899"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Restock Product",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"quantity\": 50,\n  \"costPrice\": 480000\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/products/:id/restock",
+							"host": ["{{base_url}}"],
+							"path": ["products", ":id", "restock"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "698c75e09230e44edb9a0899"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Product",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/products/:id",
+							"host": ["{{base_url}}"],
+							"path": ["products", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "698c75e09230e44edb9a0899"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+
+		{
+			"name": "Sales",
+			"item": [
+				{
+					"name": "Get All Sales",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/sales",
+							"host": ["{{base_url}}"],
+							"path": ["sales"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Sale by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/sales/:id",
+							"host": ["{{base_url}}"],
+							"path": ["sales", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "698c76309230e44edb9a089e"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Sale by Transaction ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/sales/transaction/:transactionId",
+							"host": ["{{base_url}}"],
+							"path": ["sales", "transaction", ":transactionId"],
+							"variable": [
+								{
+									"key": "transactionId",
+									"value": "TXN-20260211-0001"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Sale",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"items\": [\n    {\n      \"itemId\": \"698c75e09230e44edb9a0899\",\n      \"itemName\": \"Samsung Galaxy S23\",\n      \"unitPrice\": 550000,\n      \"costPrice\": 450000,\n      \"quantitySold\": 2\n    },\n    {\n      \"itemId\": \"698c75e09230e44edb9a089a\",\n      \"itemName\": \"Phone Case\",\n      \"unitPrice\": 4000,\n      \"costPrice\": 2000,\n      \"quantitySold\": 3\n    }\n  ],\n  \"paymentMethod\": \"POS-Opay\",\n  \"amountPaid\": 1112000,\n  \"tax\": 0,\n  \"discount\": 0,\n  \"expenseIncurred\": 0,\n  \"notes\": \"Customer requested gift wrapping\",\n  \"customer\": {\n    \"name\": \"Jane Smith\",\n    \"phone\": \"+2348098765432\",\n    \"email\": \"jane@example.com\"\n  }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/sales",
+							"host": ["{{base_url}}"],
+							"path": ["sales"]
+						}
+					},
+					"response": []
+				},
+
+				{
+					"name": "Update Sale",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"refunded\",\n  \"notes\": \"Customer returned items - full refund issued\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/sales/:id",
+							"host": ["{{base_url}}"],
+							"path": ["sales", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "698c76309230e44edb9a089e"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Sales Analytics Summary",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/sales/analytics/summary?startDate=2026-02-01&endDate=2026-02-28",
+							"host": ["{{base_url}}"],
+							"path": ["sales", "analytics", "summary"],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2026-02-01"
+								},
+								{
+									"key": "endDate",
+									"value": "2026-02-28"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Top Selling Products",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/sales/analytics/top-products?startDate=2026-02-01&endDate=2026-02-28&limit=10",
+							"host": ["{{base_url}}"],
+							"path": ["sales", "analytics", "top-products"],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2026-02-01"
+								},
+								{
+									"key": "endDate",
+									"value": "2026-02-28"
+								},
+								{
+									"key": "limit",
+									"value": "10"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Daily Sales",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/sales/analytics/daily?startDate=2026-02-01&endDate=2026-02-28",
+							"host": ["{{base_url}}"],
+							"path": ["sales", "analytics", "daily"],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2026-02-01"
+								},
+								{
+									"key": "endDate",
+									"value": "2026-02-28"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+
+		{
+			"name": "Expenses",
+			"item": [
+				{
+					"name": "Get All Expenses",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/expenses",
+							"host": ["{{base_url}}"],
+							"path": ["expenses"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Expense by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/expenses/:id",
+							"host": ["{{base_url}}"],
+							"path": ["expenses", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "698c76309230e44edb9a089f"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Expense",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"category\": \"Utilities\",\n  \"description\": \"Monthly electricity bill\",\n  \"amount\": 45000,\n  \"expenseDate\": \"2026-02-11\",\n  \"paymentMethod\": \"Transfer\",\n  \"vendor\": {\n    \"name\": \"PHCN\",\n    \"contact\": \"+2348012345678\"\n  },\n  \"notes\": \"February 2026 electricity\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/expenses",
+							"host": ["{{base_url}}"],
+							"path": ["expenses"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Expense",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 50000,\n  \"notes\": \"Updated amount after final bill\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/expenses/:id",
+							"host": ["{{base_url}}"],
+							"path": ["expenses", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "698c76309230e44edb9a089f"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Approve Expense",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/expenses/:id/approve",
+							"host": ["{{base_url}}"],
+							"path": ["expenses", ":id", "approve"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "698c76309230e44edb9a089f"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Mark Expense as Paid",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/expenses/:id/pay",
+							"host": ["{{base_url}}"],
+							"path": ["expenses", ":id", "pay"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "698c76309230e44edb9a089f"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Reject Expense",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/expenses/:id/reject",
+							"host": ["{{base_url}}"],
+							"path": ["expenses", ":id", "reject"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "698c76309230e44edb9a089f"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Expense",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/expenses/:id",
+							"host": ["{{base_url}}"],
+							"path": ["expenses", ":id"],
+							"variable": [
+								{
+									"key": "id",
+									"value": "698c76309230e44edb9a089f"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Expense Analytics Summary",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/expenses/analytics/summary?startDate=2026-02-01&endDate=2026-02-28",
+							"host": ["{{base_url}}"],
+							"path": ["expenses", "analytics", "summary"],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2026-02-01"
+								},
+								{
+									"key": "endDate",
+									"value": "2026-02-28"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Expenses by Category",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/expenses/analytics/by-category?startDate=2026-02-01&endDate=2026-02-28",
+							"host": ["{{base_url}}"],
+							"path": ["expenses", "analytics", "by-category"],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2026-02-01"
+								},
+								{
+									"key": "endDate",
+									"value": "2026-02-28"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Monthly Expenses",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/expenses/analytics/monthly?year=2026",
+							"host": ["{{base_url}}"],
+							"path": ["expenses", "analytics", "monthly"],
+							"query": [
+								{
+									"key": "year",
+									"value": "2026"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+
+			"name": "Analytics",
+			"item": [
+				{
+					"name": "Dashboard Summary",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/analytics/dashboard?startDate=2026-02-01&endDate=2026-02-28",
+							"host": ["{{base_url}}"],
+							"path": ["analytics", "dashboard"],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2026-02-01"
+								},
+								{
+									"key": "endDate",
+									"value": "2026-02-28"
+								}
+							]
+						},
+						"description": "Get comprehensive dashboard summary including sales, expenses, profit, inventory, and users"
+					},
+					"response": []
+				},
+				{
+					"name": "Profit Analysis",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/analytics/profit-analysis?startDate=2026-02-01&endDate=2026-02-28&groupBy=day",
+							"host": ["{{base_url}}"],
+							"path": ["analytics", "profit-analysis"],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2026-02-01"
+								},
+								{
+									"key": "endDate",
+									"value": "2026-02-28"
+								},
+								{
+									"key": "groupBy",
+									"value": "day",
+									"description": "day or month"
+								}
+							]
+						},
+						"description": "Analyze profit trends over time with revenue, cost, and expenses breakdown"
+					},
+					"response": []
+				},
+				{
+					"name": "Inventory Analytics",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/analytics/inventory",
+							"host": ["{{base_url}}"],
+							"path": ["analytics", "inventory"]
+						},
+						"description": "Get inventory analytics including total value, low stock products, and products by category"
+					},
+					"response": []
+				},
+				{
+					"name": "User Performance",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/analytics/user-performance?startDate=2026-02-01&endDate=2026-02-28",
+							"host": ["{{base_url}}"],
+							"path": ["analytics", "user-performance"],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2026-02-01"
+								},
+								{
+									"key": "endDate",
+									"value": "2026-02-28"
+								}
+							]
+						},
+						"description": "Analyze sales performance by user/cashier"
+					},
+					"response": []
+				},
+				{
+					"name": "Financial Summary",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/analytics/financial-summary?year=2026",
+							"host": ["{{base_url}}"],
+							"path": ["analytics", "financial-summary"],
+							"query": [
+								{
+									"key": "year",
+									"value": "2026"
+								}
+							]
+						},
+						"description": "Get monthly financial summary for the entire year"
+					},
+					"response": []
+				},
+			
+	{
+					"name": "Product Sales Count - Daily",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/analytics/product-sales-count?period=daily",
+							"host": ["{{base_url}}"],
+							"path": ["analytics", "product-sales-count"],
+							"query": [
+								{
+									"key": "period",
+									"value": "daily"
+								}
+							]
+						},
+						"description": "Get sales count for ALL products (including 0 sales) for today"
+					},
+					"response": [
+						{
+							"name": "Product Sales Count - Daily Success",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/analytics/product-sales-count?period=daily",
+									"host": ["{{base_url}}"],
+									"path": ["analytics", "product-sales-count"],
+									"query": [
+										{
+											"key": "period",
+											"value": "daily"
+										}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"success\": true,\n  \"data\": {\n    \"period\": \"daily\",\n    \"dateRange\": {\n      \"startDate\": \"2026-02-11T00:00:00.000Z\",\n      \"endDate\": \"2026-02-12T00:00:00.000Z\"\n    },\n    \"totalProducts\": 25,\n    \"productsWithSales\": 4,\n    \"productsWithoutSales\": 21,\n    \"products\": [\n      {\n        \"productId\": \"PRD-000001\",\n        \"productName\": \"Samsung Galaxy S23\",\n        \"category\": \"Electronics\",\n        \"sellingPrice\": 550000,\n        \"costPrice\": 450000,\n        \"currentStock\": 15,\n        \"quantitySold\": 3,\n        \"totalRevenue\": 1650000,\n        \"totalProfit\": 300000,\n        \"transactionCount\": 3,\n        \"profitMargin\": \"18.18\"\n      },\n      {\n        \"productId\": \"PRD-000006\",\n        \"productName\": \"Adidas Running Shoes\",\n        \"category\": \"Footwear\",\n        \"sellingPrice\": 45000,\n        \"costPrice\": 28000,\n        \"currentStock\": 20,\n        \"quantitySold\": 3,\n        \"totalRevenue\": 135000,\n        \"totalProfit\": 51000,\n        \"transactionCount\": 3,\n        \"profitMargin\": \"37.78\"\n      },\n      {\n        \"productId\": \"PRD-000002\",\n        \"productName\": \"iPhone 14 Pro\",\n        \"category\": \"Electronics\",\n        \"sellingPrice\": 800000,\n        \"costPrice\": 650000,\n        \"currentStock\": 8,\n        \"quantitySold\": 0,\n        \"totalRevenue\": 0,\n        \"totalProfit\": 0,\n        \"transactionCount\": 0,\n        \"profitMargin\": \"0\"\n      }\n    ]\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Product Sales Count - Weekly",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/analytics/product-sales-count?period=weekly",
+							"host": ["{{base_url}}"],
+							"path": ["analytics", "product-sales-count"],
+							"query": [
+								{
+									"key": "period",
+									"value": "weekly"
+								}
+							]
+						},
+						"description": "Get sales count for ALL products (including 0 sales) for current week"
+					},
+					"response": []
+				},
+				{
+					"name": "Product Sales Count - Monthly",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/analytics/product-sales-count?period=monthly",
+							"host": ["{{base_url}}"],
+							"path": ["analytics", "product-sales-count"],
+							"query": [
+								{
+									"key": "period",
+									"value": "monthly"
+								}
+							]
+						},
+						"description": "Get sales count for ALL products (including 0 sales) for current month"
+					},
+					"response": [
+						{
+							"name": "Product Sales Count - Monthly Success",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/analytics/product-sales-count?period=monthly",
+									"host": ["{{base_url}}"],
+									"path": ["analytics", "product-sales-count"],
+									"query": [
+										{
+											"key": "period",
+											"value": "monthly"
+										}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"success\": true,\n  \"data\": {\n    \"period\": \"monthly\",\n    \"dateRange\": {\n      \"startDate\": \"2026-02-01T00:00:00.000Z\",\n      \"endDate\": \"2026-03-01T00:00:00.000Z\"\n    },\n    \"totalProducts\": 25,\n    \"productsWithSales\": 24,\n    \"productsWithoutSales\": 1,\n    \"products\": [\n      {\n        \"productId\": \"PRD-000019\",\n        \"productName\": \"Basketball Wilson\",\n        \"category\": \"Sports\",\n        \"sellingPrice\": 12000,\n        \"costPrice\": 8000,\n        \"currentStock\": 20,\n        \"quantitySold\": 11,\n        \"totalRevenue\": 132000,\n        \"totalProfit\": 44000,\n        \"transactionCount\": 11,\n        \"profitMargin\": \"33.33\"\n      },\n      {\n        \"productId\": \"PRD-000009\",\n        \"productName\": \"Leather Wallet\",\n        \"category\": \"Accessories\",\n        \"sellingPrice\": 15000,\n        \"costPrice\": 8000,\n        \"currentStock\": 35,\n        \"quantitySold\": 10,\n        \"totalRevenue\": 150000,\n        \"totalProfit\": 70000,\n        \"transactionCount\": 10,\n        \"profitMargin\": \"46.67\"\n      },\n      {\n        \"productId\": \"PRD-000014\",\n        \"productName\": \"Water Bottle Stainless\",\n        \"category\": \"Kitchen\",\n        \"sellingPrice\": 6000,\n        \"costPrice\": 3500,\n        \"currentStock\": 60,\n        \"quantitySold\": 0,\n        \"totalRevenue\": 0,\n        \"totalProfit\": 0,\n        \"transactionCount\": 0,\n        \"profitMargin\": \"0\"\n      }\n    ]\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Product Sales Count - Yearly",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/analytics/product-sales-count?period=yearly",
+							"host": ["{{base_url}}"],
+							"path": ["analytics", "product-sales-count"],
+							"query": [
+								{
+									"key": "period",
+									"value": "yearly"
+								}
+							]
+						},
+						"description": "Get sales count for ALL products (including 0 sales) for current year"
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}
