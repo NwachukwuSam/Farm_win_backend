@@ -31,7 +31,7 @@ echo ""
 echo "📊 Step 2: Testing Product Sales Count API"
 echo ""
 
-echo "1️⃣  Testing DAILY sales count..."
+echo "1️ Testing DAILY sales count..."
 echo "GET /api/analytics/product-sales-count?period=daily"
 curl -s -X GET "http://localhost:3000/api/analytics/product-sales-count?period=daily" \
   -H "Authorization: Bearer $TOKEN" \
@@ -40,7 +40,7 @@ echo ""
 echo "---"
 echo ""
 
-echo "2️⃣  Testing WEEKLY sales count..."
+echo "2 Testing WEEKLY sales count..."
 echo "GET /api/analytics/product-sales-count?period=weekly"
 curl -s -X GET "http://localhost:3000/api/analytics/product-sales-count?period=weekly" \
   -H "Authorization: Bearer $TOKEN" \

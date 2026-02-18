@@ -118,7 +118,6 @@ curl -X POST http://localhost:5000/api/products \
       "contact": "+2348012345678",
       "email": "sales@techdist.com"
     }
-  }'
 ```
 
 ### Get All Products
