@@ -9,6 +9,7 @@
     "dev": "nodemon app.js",
     "create-admin": "node src/utils/createAdmin.js",
     "add-mock-data": "node src/utils/addMockProductsAndSales.js",
+    "test-scheduler": "node test-scheduler.js",
     "build": "echo 'No build step required for Node.js backend'",
     "test": "echo 'No tests specified'"
   },
@@ -22,7 +23,8 @@
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.0.0"
+    "mongoose": "^8.0.0",
+    "node-cron": "^3.0.3"
   },
   "devDependencies": {
     "nodemon": "^3.0.1"

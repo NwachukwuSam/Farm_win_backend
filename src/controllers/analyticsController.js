@@ -367,12 +367,12 @@ export const getFinancialSummary = async (req, res) => {
     }
 };
 
-// new daily reports endpoint handler
+// Get daily reports with date range
 export const getDailyReports = async (req, res) => {
     try {
         let { startDate, endDate } = req.query;
 
-        // default to last 30 days if no dates provided
+        // Default to last 30 days if no dates provided
         if (!startDate || !endDate) {
             const today = new Date();
             const past = new Date();
@@ -381,20 +381,36 @@ export const getDailyReports = async (req, res) => {
             endDate = endDate || today.toISOString().split('T')[0];
         }
 
-        // attempt to read pre‑computed records first
+        // Try to get saved reports first
         let reports = await analyticsService.getSavedDailyReports(startDate, endDate);
 
+        // If no saved reports found, generate them on-the-fly
         if (!reports || reports.length === 0) {
-            // fall back to on‑the‑fly generation and persist each day
+            console.log(`No saved reports found for ${startDate} to ${endDate}, generating...`);
             reports = await analyticsService.getDailyReports(startDate, endDate);
-            await Promise.all(
-                reports.map(r => analyticsService.updateDailyReportForDate(r.date))
-            );
+        } else {
+            // Convert saved reports to the expected format
+            reports = reports.map(r => ({
+                date: r.date,
+                displayDate: r.displayDate,
+                totalSales: r.totalSales,
+                totalProfit: r.totalProfit,
+                totalTransactions: r.totalTransactions,
+                totalItems: r.totalItems,
+                profitMargin: r.profitMargin,
+                paymentBreakdown: r.paymentBreakdown,
+                topItems: r.topItems,
+                cashiers: r.cashiers
+            }));
         }
 
         res.json({
             success: true,
-            data: { reports }
+            data: { 
+                reports,
+                dateRange: { startDate, endDate },
+                count: reports.length
+            }
         });
     } catch (error) {
         console.error('Daily reports error:', error);

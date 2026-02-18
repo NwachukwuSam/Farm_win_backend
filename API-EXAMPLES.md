@@ -402,3 +402,162 @@ Import `Digital_Sales_POS_System.postman_collection.json` for a complete set of 
 - **Production (Render)**: `https://your-app.onrender.com/api`
 
 Update the base URL in your requests based on your environment.
+
+
+---
+
+## 📊 Daily Reports API
+
+### Get Daily Reports by Date Range
+
+Retrieve saved daily sales reports for a specific date range.
+
+#### Get Last 30 Days (Default)
+```bash
+curl -X GET http://localhost:5000/api/analytics/daily-reports \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN"
+```
+
+#### Get Specific Date Range
+```bash
+curl -X GET "http://localhost:5000/api/analytics/daily-reports?startDate=2024-01-01&endDate=2024-01-31" \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN"
+```
+
+#### Get Single Day Report
+```bash
+curl -X GET "http://localhost:5000/api/analytics/daily-reports?startDate=2024-01-15&endDate=2024-01-15" \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN"
+```
+
+#### Response
+```json
+{
+  "success": true,
+  "data": {
+    "reports": [
+      {
+        "date": "2024-01-15",
+        "displayDate": "Jan 15, 2024",
+        "totalSales": 150000,
+        "totalProfit": 45000,
+        "totalTransactions": 25,
+        "totalItems": 120,
+        "profitMargin": 30,
+        "paymentBreakdown": {
+          "cash": 50000,
+          "pos": 70000,
+          "transfer": 30000
+        },
+        "topItems": [
+          {
+            "name": "Product A",
+            "quantity": 50,
+            "revenue": 75000,
+            "profit": 22500
+          },
+          {
+            "name": "Product B",
+            "quantity": 40,
+            "revenue": 50000,
+            "profit": 15000
+          },
+          {
+            "name": "Product C",
+            "quantity": 30,
+            "revenue": 25000,
+            "profit": 7500
+          }
+        ],
+        "cashiers": [
+          {
+            "name": "John Doe",
+            "sales": 80000,
+            "transactions": 15
+          },
+          {
+            "name": "Jane Smith",
+            "sales": 70000,
+            "transactions": 10
+          }
+        ]
+      }
+    ],
+    "dateRange": {
+      "startDate": "2024-01-01",
+      "endDate": "2024-01-31"
+    },
+    "count": 31
+  }
+}
+```
+
+### Manually Generate/Update Report
+
+Force generation of a report for a specific date (Admin only).
+
+```bash
+curl -X GET "http://localhost:5000/api/analytics/daily-reports/run?date=2024-01-15" \
+  -H "Authorization: Bearer YOUR_ADMIN_JWT_TOKEN"
+```
+
+#### Response
+```json
+{
+  "success": true,
+  "data": {
+    "report": {
+      "date": "2024-01-15",
+      "displayDate": "Jan 15, 2024",
+      "totalSales": 150000,
+      "totalProfit": 45000,
+      "totalTransactions": 25,
+      "totalItems": 120,
+      "profitMargin": 30,
+      "paymentBreakdown": {
+        "cash": 50000,
+        "pos": 70000,
+        "transfer": 30000
+      },
+      "topItems": [...],
+      "cashiers": [...],
+      "createdAt": "2024-01-16T00:00:05.123Z",
+      "updatedAt": "2024-01-16T00:00:05.123Z"
+    }
+  }
+}
+```
+
+### Automatic Report Generation
+
+Reports are automatically generated and saved to the database:
+- **When**: Every day at **00:00 (midnight)** Nigerian time
+- **What**: Previous day's complete sales report
+- **Timezone**: Africa/Lagos (WAT/GMT+1)
+
+### Testing the Scheduler
+
+Run the test script to verify the scheduler setup:
+
+```bash
+npm run test-scheduler
+```
+
+This will:
+1. Connect to your database
+2. Generate a report for yesterday
+3. Display the report summary
+4. Verify everything is working correctly
+
+### Permissions Required
+
+- **View Reports**: `canViewReports` permission (Sales, Accountant, Admin roles)
+- **Manual Generation**: `canViewProfits` permission (Admin role only)
+
+### Notes
+
+1. **Performance**: Saved reports load instantly without running complex aggregations
+2. **Historical Data**: Reports are preserved even if sales data changes
+3. **Fallback**: If no saved report exists, it will be generated on-the-fly
+4. **Date Format**: Use ISO date format (YYYY-MM-DD) for all date parameters
+5. **Timezone**: All dates are in Nigerian timezone (Africa/Lagos)

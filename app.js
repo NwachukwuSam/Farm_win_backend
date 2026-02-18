@@ -10,6 +10,9 @@ import salesRoutes from './src/routes/sales.js';
 import expenseRoutes from './src/routes/expenses.js';
 import analyticsRoutes from './src/routes/analytics.js';
 
+// Import scheduler
+import { startDailyReportScheduler } from './src/services/dailyReportScheduler.js';
+
 const app = express();
 
 // Middleware
@@ -110,6 +113,9 @@ mongoose.connect(process.env.MONGODB_URI)
         } catch (err) {
             console.error('Error creating yesterday report on startup', err);
         }
+
+        // Start the daily report scheduler
+        startDailyReportScheduler();
     })
     .catch(err => {
         console.error('❌ MongoDB connection error:', err);
