@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 const dailyReportSchema = new mongoose.Schema({
-    date: { // yyyy-mm-dd string for easy querying
+    date: { 
         type: String,
         required: true,
         unique: true,
@@ -40,7 +40,7 @@ const dailyReportSchema = new mongoose.Schema({
     toObject: { virtuals: true }
 });
 
-// virtual to compute profit margin if missing
+
 dailyReportSchema.virtual('computedProfitMargin').get(function () {
     return this.totalSales > 0 ? (this.totalProfit / this.totalSales) * 100 : 0;
 });
