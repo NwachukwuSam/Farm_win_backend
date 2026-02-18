@@ -221,7 +221,17 @@ curl "http://localhost:5000/api/sales/analytics/top-products?startDate=2026-01-0
 # Daily Sales
 curl "http://localhost:5000/api/sales/analytics/daily?startDate=2026-01-01&endDate=2026-02-10" \
   -H "Authorization: Bearer YOUR_TOKEN_HERE"
-```
+
+# Detailed daily reports (includes items breakdown, payment methods, cashiers)
+# These records are persisted automatically after each sale – the first
+# request after a given day will compute and save the data, subsequent
+# calls return the stored document for fast response.
+curl "http://localhost:5000/api/analytics/daily-reports?startDate=2026-01-01&endDate=2026-02-10" \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+
+# (maintenance) force‑recompute a single day
+curl "http://localhost:5000/api/analytics/daily-reports/run?date=2026-02-12" \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"```
 
 ---
 

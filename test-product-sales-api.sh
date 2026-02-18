@@ -69,5 +69,15 @@ echo ""
 
 echo "✅ All tests completed!"
 echo ""
+
+# new daily reports check
+echo "📊 Testing detailed daily reports (short range)"
+echo "GET /api/analytics/daily-reports?startDate=2024-02-01&endDate=2024-02-07"
+curl -s -X GET "http://localhost:3000/api/analytics/daily-reports?startDate=2024-02-01&endDate=2024-02-07" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" | jq '.'
+echo ""
+
+echo "📝 Note: The response should include daily objects with sales, profit, payment breakdown, top items and cashier performance."
 echo "📝 Note: The response shows ALL products (including those with 0 sales)"
 echo "   Products are sorted by quantity sold (highest to lowest)"

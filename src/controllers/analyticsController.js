@@ -2,6 +2,7 @@ import Sale from '../models/Sale.js';
 import Expense from '../models/Expense.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
+import * as analyticsService from '../services/analyticsService.js';
 
 export const getDashboardSummary = async (req, res) => {
     try {
@@ -363,6 +364,66 @@ export const getFinancialSummary = async (req, res) => {
             message: 'Failed to fetch financial summary',
             error: error.message
         });
+    }
+};
+
+// new daily reports endpoint handler
+export const getDailyReports = async (req, res) => {
+    try {
+        let { startDate, endDate } = req.query;
+
+        // default to last 30 days if no dates provided
+        if (!startDate || !endDate) {
+            const today = new Date();
+            const past = new Date();
+            past.setDate(past.getDate() - 30);
+            startDate = startDate || past.toISOString().split('T')[0];
+            endDate = endDate || today.toISOString().split('T')[0];
+        }
+
+        // attempt to read pre‑computed records first
+        let reports = await analyticsService.getSavedDailyReports(startDate, endDate);
+
+        if (!reports || reports.length === 0) {
+            // fall back to on‑the‑fly generation and persist each day
+            reports = await analyticsService.getDailyReports(startDate, endDate);
+            await Promise.all(
+                reports.map(r => analyticsService.updateDailyReportForDate(r.date))
+            );
+        }
+
+        res.json({
+            success: true,
+            data: { reports }
+        });
+    } catch (error) {
+        console.error('Daily reports error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to fetch daily reports',
+            error: error.message
+        });
+    }
+};
+
+// for debugging/maintenance: force recompute and store report for a specific date
+export const runDailyReport = async (req, res) => {
+    try {
+        const { date } = req.query;
+        if (!date) {
+            return res.status(400).json({
+                success: false,
+                message: 'Query parameter `date` (YYYY-MM-DD) is required'
+            });
+        }
+        const doc = await analyticsService.updateDailyReportForDate(date);
+        if (!doc) {
+            return res.status(404).json({ success: false, message: 'No sales found for that date' });
+        }
+        res.json({ success: true, data: { report: doc } });
+    } catch (error) {
+        console.error('runDailyReport error', error);
+        res.status(500).json({ success: false, message: 'Failed to run daily report', error: error.message });
     }
 };
 

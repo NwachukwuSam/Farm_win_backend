@@ -57,6 +57,13 @@ export const createSale = async (req, res) => {
             .populate('soldBy', 'firstName lastName')
             .populate('items.itemId', 'name productId');
 
+        // asynchronously update/persist daily report for the sale date
+        import('../services/analyticsService.js').then(module => {
+            module.updateDailyReportForDate(sale.createdAt).catch(err => {
+                console.error('Daily report update failed:', err);
+            });
+        });
+
         res.status(201).json({
             success: true,
             message: 'Sale recorded successfully',

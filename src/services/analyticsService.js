@@ -1,5 +1,7 @@
 import Sale from '../models/Sale.js';
 import PosService from '../models/PosService.js';
+import DailyReport from '../models/DailyReport.js';
+
 
 const formatCurrency = (amount) => {
     if (amount === null || amount === undefined || isNaN(amount)) return '₦0.00';
@@ -447,4 +449,253 @@ export const getCombinedPosAnalytics = async (period) => {
     });
 
     return combinedResults;
+};
+
+// ---------- daily report persistence helpers ----------
+
+/**
+ * Build a report object for the given ISO date string (yyyy-mm-dd).
+ * the structure matches what the React frontend expects.
+ */
+export const buildDailyReport = async (isoDate) => {
+    // reuse getDailyReports but restrict range to the single day
+    const reports = await getDailyReports(isoDate, isoDate);
+    return reports.length > 0 ? reports[0] : null;
+};
+
+/**
+ * Upsert the report for a given date into the collection.
+ * Returns the saved document.
+ */
+export const updateDailyReportForDate = async (date) => {
+    const isoDate = new Date(date).toISOString().split('T')[0];
+    const reportObj = await buildDailyReport(isoDate);
+    if (!reportObj) return null;
+    const doc = await DailyReport.findOneAndUpdate(
+        { date: isoDate },
+        reportObj,
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    return doc;
+};
+
+/**
+ * Retrieve persisted daily reports within the given inclusive range.
+ */
+export const getSavedDailyReports = async (startDate, endDate) => {
+    return DailyReport.find({
+        date: { $gte: startDate, $lte: endDate }
+    }).sort({ date: -1 });
+};
+
+
+// -------------------------------------------------------------
+// Daily reports used by front-end daily sales report page
+// -------------------------------------------------------------
+
+const formatDisplayDate = (dateString) => {
+    const date = new Date(dateString);
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    if (date.toDateString() === today.toDateString()) {
+        return 'Today';
+    } else if (date.toDateString() === yesterday.toDateString()) {
+        return 'Yesterday';
+    }
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+};
+
+export const getDailyReports = async (startDate, endDate) => {
+    // This method remains for on-the-fly generation but will also be used
+    // internally when we fallback to dynamic aggregation. It always returns
+    // the same structure that we store in the database.
+
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+
+    const match = {
+        createdAt: { $gte: start, $lte: end },
+        status: 'completed'
+    };
+
+    // summary per day (transactions, revenue, profit)
+    const summaryAgg = await Sale.aggregate([
+        { $match: match },
+        {
+            $addFields: {
+                dateStr: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }
+            }
+        },
+        {
+            $group: {
+                _id: '$dateStr',
+                totalSales: { $sum: '$totalAmount' },
+                totalProfit: { $sum: '$totalProfit' },
+                totalTransactions: { $sum: 1 }
+            }
+        },
+        { $sort: { _id: -1 } }
+    ]);
+
+    // total items sold per day
+    const itemsAgg = await Sale.aggregate([
+        { $match: match },
+        { $unwind: '$items' },
+        {
+            $addFields: {
+                dateStr: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }
+            }
+        },
+        {
+            $group: {
+                _id: '$dateStr',
+                totalItems: { $sum: '$items.quantitySold' }
+            }
+        }
+    ]);
+
+    // payment breakdown per day
+    const paymentAgg = await Sale.aggregate([
+        { $match: match },
+        {
+            $addFields: {
+                dateStr: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }
+            }
+        },
+        {
+            $group: {
+                _id: { date: '$dateStr', paymentMethod: '$paymentMethod' },
+                amount: { $sum: '$totalAmount' }
+            }
+        }
+    ]);
+
+    // top selling items per day (limited to 3)
+    const topItemsAgg = await Sale.aggregate([
+        { $match: match },
+        { $unwind: '$items' },
+        {
+            $addFields: {
+                dateStr: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }
+            }
+        },
+        {
+            $group: {
+                _id: { date: '$dateStr', name: '$items.itemName' },
+                quantity: { $sum: '$items.quantitySold' },
+                revenue: { $sum: '$items.totalAmount' },
+                profit: { $sum: '$items.itemProfit' }
+            }
+        },
+        { $sort: { '_id.date': -1, quantity: -1 } },
+        {
+            $group: {
+                _id: '$_id.date',
+                items: {
+                    $push: {
+                        name: '$_id.name',
+                        quantity: '$quantity',
+                        revenue: '$revenue',
+                        profit: '$profit'
+                    }
+                }
+            }
+        },
+        { $project: { items: { $slice: ['$items', 3] } } }
+    ]);
+
+    // cashier performance per day
+    const cashierAgg = await Sale.aggregate([
+        { $match: match },
+        {
+            $addFields: {
+                dateStr: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }
+            }
+        },
+        {
+            $group: {
+                _id: { date: '$dateStr', cashier: '$soldBy' },
+                sales: { $sum: '$totalAmount' },
+                transactions: { $sum: 1 }
+            }
+        },
+        {
+            $lookup: {
+                from: 'users',
+                localField: '_id.cashier',
+                foreignField: '_id',
+                as: 'user'
+            }
+        },
+        { $unwind: '$user' },
+        {
+            $group: {
+                _id: '$_id.date',
+                cashiers: {
+                    $push: {
+                        name: { $concat: ['$user.firstName', ' ', '$user.lastName'] },
+                        sales: '$sales',
+                        transactions: '$transactions'
+                    }
+                }
+            }
+        }
+    ]);
+
+    // merge all pieces into a map keyed by date
+    const reportMap = new Map();
+
+    summaryAgg.forEach(s => {
+        reportMap.set(s._id, {
+            date: s._id,
+            displayDate: formatDisplayDate(s._id),
+            totalSales: s.totalSales,
+            totalProfit: s.totalProfit,
+            totalTransactions: s.totalTransactions,
+            totalItems: 0,
+            profitMargin: 0,
+            paymentBreakdown: { cash: 0, pos: 0, transfer: 0 },
+            topItems: [],
+            cashiers: []
+        });
+    });
+
+    itemsAgg.forEach(i => {
+        const r = reportMap.get(i._id);
+        if (r) r.totalItems = i.totalItems;
+    });
+
+    paymentAgg.forEach(p => {
+        const r = reportMap.get(p._id.date);
+        if (r) {
+            const key = p._id.paymentMethod.toLowerCase();
+            // normalize to expected keys
+            if (key.includes('cash')) r.paymentBreakdown.cash = p.amount;
+            else if (key.includes('pos')) r.paymentBreakdown.pos = p.amount;
+            else if (key.includes('transfer')) r.paymentBreakdown.transfer = p.amount;
+            else r.paymentBreakdown[key] = p.amount;
+        }
+    });
+
+    topItemsAgg.forEach(t => {
+        const r = reportMap.get(t._id);
+        if (r) r.topItems = t.items;
+    });
+
+    cashierAgg.forEach(c => {
+        const r = reportMap.get(c._id);
+        if (r) r.cashiers = c.cashiers;
+    });
+
+    const reports = Array.from(reportMap.values()).map(r => {
+        r.profitMargin = r.totalSales > 0 ? (r.totalProfit / r.totalSales) * 100 : 0;
+        return r;
+    });
+
+    // sort descending by date
+    reports.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    return reports;
 };

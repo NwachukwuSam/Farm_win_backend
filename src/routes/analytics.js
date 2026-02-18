@@ -5,7 +5,9 @@ import {
     getInventoryAnalytics,
     getUserPerformance,
     getFinancialSummary,
-    getProductSalesCount
+    getProductSalesCount,
+    getDailyReports,
+    runDailyReport
 } from '../controllers/analyticsController.js';
 import { canViewReports, canViewProfits, authenticate } from '../middleware/auth.js';
 
@@ -20,5 +22,10 @@ router.get('/financial-summary', canViewProfits, getFinancialSummary);
 router.get('/inventory', canViewReports, getInventoryAnalytics);
 router.get('/user-performance', canViewReports, getUserPerformance);
 router.get('/product-sales-count', canViewReports, getProductSalesCount);
+// daily sales report endpoint for front-end report page
+router.get('/daily-reports', canViewReports, getDailyReports);
+
+// maintenance endpoint to force‑recompute a given day's report
+router.get('/daily-reports/run', canViewProfits, runDailyReport);
 
 export default router;

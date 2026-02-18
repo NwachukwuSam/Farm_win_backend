@@ -118,6 +118,8 @@ GET  /api/expenses/analytics/monthly    # Monthly expenses
 
 ### Analytics
 ```bash
+GET  /api/analytics/daily-reports    # Detailed daily sales report (for frontend)
+#                                   stored automatically when sales occur
 GET /api/analytics/dashboard         # Dashboard summary
 GET /api/analytics/profit-analysis   # Profit analysis
 GET /api/analytics/financial-summary # Financial summary

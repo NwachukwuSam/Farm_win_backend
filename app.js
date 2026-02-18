@@ -87,7 +87,7 @@ function printBanner() {
 
 // Database connection
 mongoose.connect(process.env.MONGODB_URI)
-    .then(() => {
+    .then(async () => {
         printBanner();
         console.log('✅ MongoDB connected successfully');
         console.log('📊 Database models loaded:');
@@ -95,6 +95,21 @@ mongoose.connect(process.env.MONGODB_URI)
         console.log('   • Product (with profit calculations)');
         console.log('   • Sale (with detailed item tracking)');
         console.log('   • Expense (with approval workflow)');
+
+        // ensure the previous day's report exists in case the app was
+        // restarted early in the morning or there were no sales exactly at
+        // midnight. This runs once on startup and will upsert the document.
+        try {
+            const { updateDailyReportForDate } = await import(
+                './src/services/analyticsService.js'
+            );
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            await updateDailyReportForDate(yesterday);
+            console.log('🗓️  Generated/verified yesterday\'s daily report');
+        } catch (err) {
+            console.error('Error creating yesterday report on startup', err);
+        }
     })
     .catch(err => {
         console.error('❌ MongoDB connection error:', err);

@@ -62,4 +62,32 @@ for period in periods:
     
     print("\n" + "="*80 + "\n")
 
+# After product sales count tests run the new daily reports endpoint
+print("📊 Testing detailed daily reports endpoint...")
+reports_response = requests.get(
+    "http://localhost:5000/api/analytics/daily-reports?startDate=2024-02-01&endDate=2024-02-12",
+    headers=headers
+)
+reports_data = reports_response.json()
+if reports_data.get("success"):
+    reports = reports_data["data"]["reports"]
+    print(f"✅ Retrieved {len(reports)} daily report(s)")
+    if len(reports) > 0:
+        first = reports[0]
+        print(f"  First report date: {first['date']}, totalSales: ₦{first['totalSales']:,.2f}")
+else:
+    print(f"❌ Daily reports request failed: {reports_data.get('message')}")
+
+# run maintenance endpoint for a specific day
+print("\n🛠️  Triggering manual report rebuild for 2024-02-10")
+manual = requests.get(
+    "http://localhost:5000/api/analytics/daily-reports/run?date=2024-02-10",
+    headers=headers
+)
+manual_data = manual.json()
+if manual_data.get("success"):
+    print("✅ Manual rebuild succeeded for", manual_data['data']['report']['date'])
+else:
+    print("❌ Manual rebuild error:", manual_data.get('message'))
+
 print("✅ All tests completed!")
