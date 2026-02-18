@@ -1,5 +1,4 @@
 import Sale from '../models/Sale.js';
-import PosService from '../models/PosService.js';
 import DailyReport from '../models/DailyReport.js';
 
 
@@ -248,36 +247,12 @@ export const getSalesTrends = async (period) => {
     return result;
 };
 
-export const getPosTotals = async (period) => {
-    const { startDate, endDate } = getDateRange(period);
-    
-    const result = await PosService.aggregate([
-        {
-            $match: {
-                createdAt: { $gte: startDate, $lt: endDate }
-            }
-        },
-        {
-            $group: {
-                _id: null,
-                totalTransactionAmount: { $sum: '$transactionAmount' },
-                totalServiceCharge: { $sum: '$serviceCharge' },
-                totalTransactions: { $sum: 1 }
-            }
-        }
-    ]);
+// PosService functionality removed - not implemented in current version
 
-    return result[0] || {
-        totalTransactionAmount: 0,
-        totalServiceCharge: 0,
-        totalTransactions: 0
-    };
-};
-
+// Payment method analysis - PosService functionality removed
 export const getPaymentMethodAnalysis = async (period) => {
     const { startDate, endDate } = getDateRange(period);
     
-
     const salesByPayment = await Sale.aggregate([
         {
             $match: {
@@ -294,46 +269,13 @@ export const getPaymentMethodAnalysis = async (period) => {
         }
     ]);
 
-    const posServicesByPayment = await PosService.aggregate([
-        {
-            $match: {
-                createdAt: { $gte: startDate, $lt: endDate }
-            }
-        },
-        {
-            $group: {
-                _id: '$transactionMethod',
-                totalAmount: { $sum: '$transactionAmount' },
-                totalServiceCharge: { $sum: '$serviceCharge' },
-                transactionCount: { $sum: 1 }
-            }
-        }
-    ]);
-
-
-    const serviceChargesByPayment = await PosService.aggregate([
-        {
-            $match: {
-                createdAt: { $gte: startDate, $lt: endDate }
-            }
-        },
-        {
-            $group: {
-                _id: '$serviceChargePaymentMethod',
-                totalServiceCharge: { $sum: '$serviceCharge' },
-                transactionCount: { $sum: 1 }
-            }
-        }
-    ]);
-
     return {
-        salesByPaymentMethod: salesByPayment,
-        posServicesByPaymentMethod: posServicesByPayment,
-        serviceChargesByPaymentMethod: serviceChargesByPayment
+        salesByPaymentMethod: salesByPayment
     };
 };
 
 
+// Combined cash analytics - PosService functionality removed
 export const getCombinedCashAnalytics = async (period) => {
     const { startDate, endDate } = getDateRange(period);
     
@@ -353,46 +295,26 @@ export const getCombinedCashAnalytics = async (period) => {
         }
     ]);
 
-    const cashFromPosServices = await PosService.aggregate([
-        {
-            $match: {
-                createdAt: { $gte: startDate, $lt: endDate },
-                serviceChargePaymentMethod: 'Cash'
-            }
-        },
-        {
-            $group: {
-                _id: null,
-                totalServiceCharge: { $sum: '$serviceCharge' },
-                transactionCount: { $sum: 1 }
-            }
-        }
-    ]);
-
     const salesCash = cashFromSales[0] || { totalAmount: 0, transactionCount: 0 };
-    const servicesCash = cashFromPosServices[0] || { totalServiceCharge: 0, transactionCount: 0 };
 
     const data = {
         totalCashFromSales: salesCash.totalAmount,
-        totalCashFromServices: servicesCash.totalServiceCharge,
-        totalCombinedCash: salesCash.totalAmount + servicesCash.totalServiceCharge,
+        totalCombinedCash: salesCash.totalAmount,
         salesTransactions: salesCash.transactionCount,
-        serviceTransactions: servicesCash.transactionCount,
-        totalTransactions: salesCash.transactionCount + servicesCash.transactionCount
+        totalTransactions: salesCash.transactionCount
     };
 
     return {
         ...data,
         formattedTotalCashFromSales: formatCurrency(data.totalCashFromSales),
-        formattedTotalCashFromServices: formatCurrency(data.totalCashFromServices),
         formattedTotalCombinedCash: formatCurrency(data.totalCombinedCash)
     };
 };
 
+// Combined POS analytics - PosService functionality removed
 export const getCombinedPosAnalytics = async (period) => {
     const { startDate, endDate } = getDateRange(period);
     
-   
     const posMethodSales = await Sale.aggregate([
         {
             $match: {
@@ -409,64 +331,33 @@ export const getCombinedPosAnalytics = async (period) => {
         }
     ]);
 
-    const posMethodServices = await PosService.aggregate([
-        {
-            $match: {
-                createdAt: { $gte: startDate, $lt: endDate }
-            }
-        },
-        {
-            $group: {
-                _id: '$transactionMethod',
-                totalAmount: { $sum: '$transactionAmount' },
-                totalServiceCharge: { $sum: '$serviceCharge' },
-                transactionCount: { $sum: 1 }
-            }
-        }
-    ]);
-
     const methods = ['Pos-Opay', 'Pos-Paralex', 'Transfer-Opay', 'Transfer-Parallex'];
     const combinedResults = methods.map(method => {
         const salesData = posMethodSales.find(item => item._id === method) || { totalAmount: 0, transactionCount: 0 };
-        const serviceData = posMethodServices.find(item => item._id === method) || { totalAmount: 0, totalServiceCharge: 0, transactionCount: 0 };
-        
-        const combinedTotal = salesData.totalAmount + serviceData.totalAmount;
         
         return {
             method,
             totalFromSales: salesData.totalAmount,
-            totalFromServices: serviceData.totalAmount,
-            totalServiceCharges: serviceData.totalServiceCharge,
-            combinedTotal,
+            combinedTotal: salesData.totalAmount,
             salesTransactions: salesData.transactionCount,
-            serviceTransactions: serviceData.transactionCount,
-            totalTransactions: salesData.transactionCount + serviceData.transactionCount,
+            totalTransactions: salesData.transactionCount,
             
-            formattedCombinedTotal: formatCurrency(combinedTotal),
-            formattedTotalFromSales: formatCurrency(salesData.totalAmount),
-            formattedTotalFromServices: formatCurrency(serviceData.totalAmount)
+            formattedCombinedTotal: formatCurrency(salesData.totalAmount),
+            formattedTotalFromSales: formatCurrency(salesData.totalAmount)
         };
     });
 
     return combinedResults;
 };
 
-// ---------- daily report persistence helpers ----------
-
-/**
- * Build a report object for the given ISO date string (yyyy-mm-dd).
- * the structure matches what the React frontend expects.
- */
+ 
 export const buildDailyReport = async (isoDate) => {
     // reuse getDailyReports but restrict range to the single day
     const reports = await getDailyReports(isoDate, isoDate);
     return reports.length > 0 ? reports[0] : null;
 };
 
-/**
- * Upsert the report for a given date into the collection.
- * Returns the saved document.
- */
+
 export const updateDailyReportForDate = async (date) => {
     const isoDate = new Date(date).toISOString().split('T')[0];
     const reportObj = await buildDailyReport(isoDate);
@@ -479,9 +370,6 @@ export const updateDailyReportForDate = async (date) => {
     return doc;
 };
 
-/**
- * Retrieve persisted daily reports within the given inclusive range.
- */
 export const getSavedDailyReports = async (startDate, endDate) => {
     return DailyReport.find({
         date: { $gte: startDate, $lte: endDate }
@@ -489,9 +377,7 @@ export const getSavedDailyReports = async (startDate, endDate) => {
 };
 
 
-// -------------------------------------------------------------
-// Daily reports used by front-end daily sales report page
-// -------------------------------------------------------------
+
 
 const formatDisplayDate = (dateString) => {
     const date = new Date(dateString);
@@ -508,10 +394,7 @@ const formatDisplayDate = (dateString) => {
 };
 
 export const getDailyReports = async (startDate, endDate) => {
-    // This method remains for on-the-fly generation but will also be used
-    // internally when we fallback to dynamic aggregation. It always returns
-    // the same structure that we store in the database.
-
+    
     const start = new Date(startDate);
     const end = new Date(endDate);
 
@@ -539,7 +422,6 @@ export const getDailyReports = async (startDate, endDate) => {
         { $sort: { _id: -1 } }
     ]);
 
-    // total items sold per day
     const itemsAgg = await Sale.aggregate([
         { $match: match },
         { $unwind: '$items' },
@@ -556,7 +438,6 @@ export const getDailyReports = async (startDate, endDate) => {
         }
     ]);
 
-    // payment breakdown per day
     const paymentAgg = await Sale.aggregate([
         { $match: match },
         {
@@ -572,7 +453,6 @@ export const getDailyReports = async (startDate, endDate) => {
         }
     ]);
 
-    // top selling items per day (limited to 3)
     const topItemsAgg = await Sale.aggregate([
         { $match: match },
         { $unwind: '$items' },
@@ -606,7 +486,6 @@ export const getDailyReports = async (startDate, endDate) => {
         { $project: { items: { $slice: ['$items', 3] } } }
     ]);
 
-    // cashier performance per day
     const cashierAgg = await Sale.aggregate([
         { $match: match },
         {
