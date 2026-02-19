@@ -1,0 +1,258 @@
+{
+	"info": {
+		"_postman_id": "daily-reports-collection",
+		"name": "Daily Reports Endpoints",
+		"description": "Collection for testing Daily Reports endpoints on Sales POS API",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Login (Admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"auth_token\", jsonData.data.token);",
+									"    console.log(\"Token saved:\", jsonData.data.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"ibrahim@pos.com\",\n  \"password\": \"Ibra@1675\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"description": "Login with admin credentials to get authentication token"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Daily Reports",
+			"item": [
+				{
+					"name": "Get Daily Reports (Last 30 Days)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/analytics/daily-reports",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"analytics",
+								"daily-reports"
+							]
+						},
+						"description": "Get daily reports for the last 30 days (default behavior when no dates provided)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Daily Reports (Custom Date Range)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/analytics/daily-reports?startDate=2024-01-01&endDate=2024-12-31",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"analytics",
+								"daily-reports"
+							],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2024-01-01",
+									"description": "Start date in YYYY-MM-DD format"
+								},
+								{
+									"key": "endDate",
+									"value": "2024-12-31",
+									"description": "End date in YYYY-MM-DD format"
+								}
+							]
+						},
+						"description": "Get daily reports for a specific date range. Modify the startDate and endDate query parameters as needed."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Daily Reports (Last 7 Days)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/analytics/daily-reports?startDate=2024-02-12&endDate=2024-02-19",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"analytics",
+								"daily-reports"
+							],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2024-02-12"
+								},
+								{
+									"key": "endDate",
+									"value": "2024-02-19"
+								}
+							]
+						},
+						"description": "Get daily reports for the last 7 days"
+					},
+					"response": []
+				},
+				{
+					"name": "Run Daily Report (Specific Date)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/analytics/daily-reports/run?date=2024-02-19",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"analytics",
+								"daily-reports",
+								"run"
+							],
+							"query": [
+								{
+									"key": "date",
+									"value": "2024-02-19",
+									"description": "Date in YYYY-MM-DD format (required)"
+								}
+							]
+						},
+						"description": "Force recompute and store the daily report for a specific date. Useful for debugging or regenerating reports."
+					},
+					"response": []
+				},
+				{
+					"name": "Run Daily Report (Today)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/analytics/daily-reports/run?date=2026-02-19",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"analytics",
+								"daily-reports",
+								"run"
+							],
+							"query": [
+								{
+									"key": "date",
+									"value": "2026-02-19",
+									"description": "Today's date"
+								}
+							]
+						},
+						"description": "Force recompute today's daily report"
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "https://sales-pos-api.onrender.com/api",
+			"type": "string"
+		},
+		{
+			"key": "auth_token",
+			"value": "",
+			"type": "string"
+		}
+	]
+}
