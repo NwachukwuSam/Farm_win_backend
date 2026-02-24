@@ -352,8 +352,15 @@ export const getCombinedPosAnalytics = async (period) => {
 
  
 export const buildDailyReport = async (isoDate) => {
+    // Create proper date range for the entire day
+    const startOfDay = new Date(isoDate);
+    startOfDay.setHours(0, 0, 0, 0);
+    
+    const endOfDay = new Date(isoDate);
+    endOfDay.setHours(23, 59, 59, 999);
+    
     // reuse getDailyReports but restrict range to the single day
-    const reports = await getDailyReports(isoDate, isoDate);
+    const reports = await getDailyReports(startOfDay, endOfDay);
     return reports.length > 0 ? reports[0] : null;
 };
 
