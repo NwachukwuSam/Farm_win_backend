@@ -28,12 +28,12 @@ const createDefaultAdmin = async () => {
         });
 
         await admin.save();
-        console.log('✅ Admin user created successfully!');
-        console.log('� EName: Benjamin Osheho');
-        console.log('🔑 Username: BenGreat');
-        console.log('📧 Email: farmwin@gmail.com');
-        console.log('🔐 Password: Ben12345');
-        console.log('⚠️  Please change the password after first login!');
+        console.log('Admin user created successfully!');
+        console.log('EName: Benjamin Osheho');
+        console.log('Username: BenGreat');
+        console.log('Email: farmwin@gmail.com');
+        console.log('Password: Ben12345');
+        console.log(' Please change the password after first login!');
 
     } catch (error) {
         console.error('❌ Error creating admin:', error.message);
