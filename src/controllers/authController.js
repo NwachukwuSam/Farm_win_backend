@@ -63,10 +63,10 @@ export const register = async (req, res) => {
 // Admin-only user creation with role assignment
 export const createUser = async (req, res) => {
     try {
-        const { firstName, lastName, username, email, password, phoneNumber, role } = req.body;
+        const { firstName, lastName, username, email, password, phoneNumber, role, picture } = req.body;
 
         // Validate required fields
-        if (!firstName || !lastName || !username || !email || !password || !phoneNumber) {
+        if (!firstName || !lastName || !username || !email || !password || !phoneNumber || !picture) {
             return res.status(400).json({
                 success: false,
                 message: 'All fields are required'
@@ -100,6 +100,7 @@ export const createUser = async (req, res) => {
             email,
             password,
             phoneNumber,
+            picture: picture || '',
             role: role || 'sales_staff'
         });
 
