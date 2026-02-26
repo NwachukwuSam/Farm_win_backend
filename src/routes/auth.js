@@ -1,5 +1,7 @@
 import express from 'express';
-import { register, login, createUser, getAllUsers, updateUser, deleteUser } from '../controllers/authController.js';
+import { register, login, createUser, getAllUsers, updateUser, deleteUser, changePassword } from '../controllers/authController.js';
+// Change password (authenticated users)
+
 import { authenticate, canManageUsers } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -7,6 +9,7 @@ const router = express.Router();
 // Public routes
 router.post('/register', register);
 router.post('/login', login);
+router.post('/change-password', authenticate, changePassword);
 
 // Protected routes
 router.get('/profile', authenticate, async (req, res) => {

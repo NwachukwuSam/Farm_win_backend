@@ -1,3 +1,6 @@
+import { changePassword as changePasswordService } from '../services/authService.js';
+// Change password controller
+
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
@@ -256,6 +259,29 @@ export const login = async (req, res) => {
             success: false,
             message: 'Login failed',
             error: error.message
+        });
+    }
+};
+
+export const changePassword = async (req, res) => {
+    try {
+        const userId = req.user.userId;
+        const { currentPassword, newPassword } = req.body;
+        if (!currentPassword || !newPassword) {
+            return res.status(400).json({
+                success: false,
+                message: 'Current and new password are required'
+            });
+        }
+        await changePasswordService(userId, currentPassword, newPassword);
+        res.json({
+            success: true,
+            message: 'Password changed successfully'
+        });
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message
         });
     }
 };

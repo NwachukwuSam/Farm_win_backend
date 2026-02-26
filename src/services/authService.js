@@ -1,3 +1,4 @@
+// Change password service
 import User from '../models/User.js';
 import jwt from 'jsonwebtoken';
 
@@ -123,4 +124,18 @@ export const updateCashier = async (id, updateData) => {
 
 export const deleteCashier = async (id) => {
     return await User.findByIdAndDelete(id);
+};
+
+export const changePassword = async (userId, currentPassword, newPassword) => {
+    const user = await User.findById(userId);
+    if (!user) {
+        throw new Error('User not found');
+    }
+    const isMatch = await user.comparePassword(currentPassword);
+    if (!isMatch) {
+        throw new Error('Current password is incorrect');
+    }
+    user.password = newPassword;
+    await user.save();
+    return { success: true, message: 'Password changed successfully' };
 };
