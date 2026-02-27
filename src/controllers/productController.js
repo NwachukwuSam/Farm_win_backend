@@ -278,3 +278,157 @@ export const updateProductExpense = async (req, res) => {
         });
     }
 };
+export
+ const getAllProducts = async (req, res) => {
+    try {
+        const { category, search, lowStock } = req.query;
+        let query = {};
+
+        if (category) {
+            query.category = category;
+        }
+
+        if (search) {
+            query.$or = [
+                { name: { $regex: search, $options: 'i' } },
+                { sku: { $regex: search, $options: 'i' } },
+                { productId: { $regex: search, $options: 'i' } }
+            ];
+        }
+
+        if (lowStock === 'true') {
+            query.$expr = { $lte: ['$quantityAvailable', '$reorderLevel'] };
+        }
+
+        const products = await Product.find(query)
+            .populate('createdBy', 'firstName lastName')
+            .sort({ createdAt: -1 });
+
+        res.json({
+            success: true,
+            data: { products }
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: 'Failed to fetch products',
+            error: error.message
+        });
+    }
+};
+
+export const getProduct = async (req, res) => {
+    try {
+        const product = await Product.findById(req.params.id)
+            .populate('createdBy', 'firstName lastName');
+
+        if (!product) {
+            return res.status(404).json({
+                success: false,
+                message: 'Product not found'
+            });
+        }
+
+        res.json({
+            success: true,
+            data: { product }
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: 'Failed to fetch product',
+            error: error.message
+        });
+    }
+};
+
+export const updateProduct = async (req, res) => {
+    try {
+        const product = await Product.findByIdAndUpdate(
+            req.params.id,
+            { $set: req.body },
+            { new: true, runValidators: true }
+        );
+
+        if (!product) {
+            return res.status(404).json({
+                success: false,
+                message: 'Product not found'
+            });
+        }
+
+        res.json({
+            success: true,
+            message: 'Product updated successfully',
+            data: { product }
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: 'Failed to update product',
+            error: error.message
+        });
+    }
+};
+
+export const deleteProduct = async (req, res) => {
+    try {
+        const product = await Product.findByIdAndDelete(req.params.id);
+
+        if (!product) {
+            return res.status(404).json({
+                success: false,
+                message: 'Product not found'
+            });
+        }
+
+        res.json({
+            success: true,
+            message: 'Product deleted successfully'
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: 'Failed to delete product',
+            error: error.message
+        });
+    }
+};
+
+export const getLowStockProducts = async (req, res) => {
+    try {
+        const products = await Product.find({
+            $expr: { $lte: ['$quantityAvailable', '$reorderLevel'] }
+        })
+        .populate('createdBy', 'firstName lastName')
+        .sort({ quantityAvailable: 1 });
+
+        res.json({
+            success: true,
+            data: { products }
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: 'Failed to fetch low stock products',
+            error: error.message
+        });
+    }
+};
+
+export const getProductCategories = async (req, res) => {
+    try {
+        const categories = await Product.distinct('category');
+
+        res.json({
+            success: true,
+            data: { categories }
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: 'Failed to fetch categories',
+            error: error.message
+        });
+    }
+};
