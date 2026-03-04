@@ -52,7 +52,7 @@
 //     items: [saleItemSchema],
 //     subtotal: {
 //         type: Number,
-//         required: true,
+//         required: false,  // Changed from true to false
 //         min: 0
 //     },
 //     tax: {
@@ -67,26 +67,26 @@
 //     },
 //     totalAmount: {
 //         type: Number,
-//         required: true,
+//         required: false,  // Changed from true to false
 //         min: 0
 //     },
 //     totalCost: {
 //         type: Number,
-//         required: true,
+//         required: false,  // Changed from true to false
 //         min: 0
 //     },
 //     totalProfit: {
 //         type: Number,
-//         required: true
+//         required: false   // Changed from true to false
 //     },
 //     profitMargin: {
 //         type: Number,
-//         required: true
+//         required: false   // Changed from true to false
 //     },
 //     paymentMethod: {
 //         type: String,
 //         required: true,
-//         enum:  ['Cash',  'Transfer-MONIEPOINT',  'POS-MONIEPOINT', 'TRANSFER-ECOBANK']
+//         enum: ['Cash', 'Transfer-MONIEPOINT', 'POS-MONIEPOINT', 'TRANSFER-ECOBANK']
 //     },
 //     amountPaid: {
 //         type: Number,
@@ -131,24 +131,40 @@
 
 // // Calculate totals before saving
 // saleSchema.pre('save', function(next) {
-//     // Calculate subtotal and total cost
-//     this.subtotal = this.items.reduce((sum, item) => sum + item.totalAmount, 0);
-//     this.totalCost = this.items.reduce((sum, item) => sum + (item.costPrice * item.quantitySold), 0);
-    
-//     // Calculate total amount after tax and discount
-//     this.totalAmount = this.subtotal + this.tax - this.discount;
-    
-//     // Calculate total profit (subtract per-sale expenses)
-//     const grossProfit = this.items.reduce((sum, item) => sum + item.itemProfit, 0);
-//     this.totalProfit = grossProfit - this.expenseIncurred;
-    
-//     // Calculate profit margin
-//     this.profitMargin = this.totalAmount > 0 ? (this.totalProfit / this.totalAmount * 100) : 0;
-    
-//     // Calculate change due
-//     this.changeDue = Math.max(0, this.amountPaid - this.totalAmount);
-    
-//     next();
+//     try {
+//         console.log('Pre-save hook - items:', this.items);
+        
+//         // Calculate subtotal and total cost
+//         this.subtotal = this.items.reduce((sum, item) => sum + item.totalAmount, 0);
+//         this.totalCost = this.items.reduce((sum, item) => sum + (item.costPrice * item.quantitySold), 0);
+        
+//         // Calculate total amount after tax and discount
+//         this.totalAmount = this.subtotal + (this.tax || 0) - (this.discount || 0);
+        
+//         // Calculate total profit (subtract per-sale expenses)
+//         const grossProfit = this.items.reduce((sum, item) => sum + item.itemProfit, 0);
+//         this.totalProfit = grossProfit - (this.expenseIncurred || 0);
+        
+//         // Calculate profit margin
+//         this.profitMargin = this.totalAmount > 0 ? (this.totalProfit / this.totalAmount * 100) : 0;
+        
+//         // Calculate change due
+//         this.changeDue = Math.max(0, (this.amountPaid || 0) - (this.totalAmount || 0));
+        
+//         console.log('Pre-save hook calculated:', {
+//             subtotal: this.subtotal,
+//             totalCost: this.totalCost,
+//             totalAmount: this.totalAmount,
+//             totalProfit: this.totalProfit,
+//             profitMargin: this.profitMargin,
+//             changeDue: this.changeDue
+//         });
+        
+//         next();
+//     } catch (error) {
+//         console.error('Error in pre-save hook:', error);
+//         next(error);
+//     }
 // });
 
 // // Generate transaction ID
@@ -279,6 +295,7 @@
 // const Sale = mongoose.model('Sale', saleSchema);
 
 // export default Sale;
+
 import mongoose from 'mongoose';
 
 const saleItemSchema = new mongoose.Schema({
@@ -317,11 +334,37 @@ const saleItemSchema = new mongoose.Schema({
     }
 });
 
-// Calculate item profit before saving
-saleItemSchema.pre('save', function(next) {
-    this.totalAmount = this.unitPrice * this.quantitySold;
-    this.itemProfit = (this.unitPrice - this.costPrice) * this.quantitySold;
-    next();
+// FIXED: Added expenses array to track multiple expenses per sale
+const expenseSchema = new mongoose.Schema({
+    type: {
+        type: String,
+        enum: ['delivery', 'packaging', 'discount', 'other'],
+        default: 'other'
+    },
+    description: {
+        type: String,
+        trim: true
+    },
+    amount: {
+        type: Number,
+        required: true,
+        min: 0
+    },
+    paidBy: {
+        type: String,
+        enum: ['cashier', 'customer', 'company'],
+        default: 'cashier'
+    },
+    paymentMethod: {
+        type: String,
+        enum: ['cash', 'card', 'transfer', 'mobile_money', 'deducted'],
+        default: 'cash'
+    },
+    reference: String,
+    date: {
+        type: Date,
+        default: Date.now
+    }
 });
 
 const saleSchema = new mongoose.Schema({
@@ -333,7 +376,7 @@ const saleSchema = new mongoose.Schema({
     items: [saleItemSchema],
     subtotal: {
         type: Number,
-        required: false,  // Changed from true to false
+        required: true,
         min: 0
     },
     tax: {
@@ -348,21 +391,21 @@ const saleSchema = new mongoose.Schema({
     },
     totalAmount: {
         type: Number,
-        required: false,  // Changed from true to false
+        required: true,
         min: 0
     },
     totalCost: {
         type: Number,
-        required: false,  // Changed from true to false
+        required: true,
         min: 0
     },
     totalProfit: {
         type: Number,
-        required: false   // Changed from true to false
+        required: true
     },
     profitMargin: {
         type: Number,
-        required: false   // Changed from true to false
+        required: true
     },
     paymentMethod: {
         type: String,
@@ -379,11 +422,13 @@ const saleSchema = new mongoose.Schema({
         default: 0,
         min: 0
     },
+    // FIXED: Changed from single expenseIncurred to expenses array
+    expenses: [expenseSchema],
+    // Keep backward compatibility
     expenseIncurred: {
         type: Number,
         default: 0,
-        min: 0,
-        description: 'Per-sale expenses like delivery cost'
+        min: 0
     },
     notes: {
         type: String,
@@ -397,13 +442,22 @@ const saleSchema = new mongoose.Schema({
     customer: {
         name: String,
         phone: String,
-        email: String
+        email: String,
+        address: String
     },
     status: {
         type: String,
         enum: ['completed', 'pending', 'cancelled', 'refunded'],
         default: 'completed'
-    }
+    },
+    paymentBreakdown: [{
+        method: {
+            type: String,
+            enum: ['cash', 'transfer',]
+        },
+        amount: Number,
+        reference: String
+    }]
 }, {
     timestamps: true,
     toJSON: { virtuals: true },
@@ -413,8 +467,6 @@ const saleSchema = new mongoose.Schema({
 // Calculate totals before saving
 saleSchema.pre('save', function(next) {
     try {
-        console.log('Pre-save hook - items:', this.items);
-        
         // Calculate subtotal and total cost
         this.subtotal = this.items.reduce((sum, item) => sum + item.totalAmount, 0);
         this.totalCost = this.items.reduce((sum, item) => sum + (item.costPrice * item.quantitySold), 0);
@@ -422,24 +474,21 @@ saleSchema.pre('save', function(next) {
         // Calculate total amount after tax and discount
         this.totalAmount = this.subtotal + (this.tax || 0) - (this.discount || 0);
         
-        // Calculate total profit (subtract per-sale expenses)
+        // Calculate gross profit from items
         const grossProfit = this.items.reduce((sum, item) => sum + item.itemProfit, 0);
-        this.totalProfit = grossProfit - (this.expenseIncurred || 0);
+        
+        // FIXED: Calculate total expenses from expenses array
+        const totalExpenses = this.expenses?.reduce((sum, exp) => sum + exp.amount, 0) || 0;
+        this.expenseIncurred = totalExpenses; // Update legacy field
+        
+        // Net profit after expenses
+        this.totalProfit = grossProfit - totalExpenses;
         
         // Calculate profit margin
         this.profitMargin = this.totalAmount > 0 ? (this.totalProfit / this.totalAmount * 100) : 0;
         
         // Calculate change due
         this.changeDue = Math.max(0, (this.amountPaid || 0) - (this.totalAmount || 0));
-        
-        console.log('Pre-save hook calculated:', {
-            subtotal: this.subtotal,
-            totalCost: this.totalCost,
-            totalAmount: this.totalAmount,
-            totalProfit: this.totalProfit,
-            profitMargin: this.profitMargin,
-            changeDue: this.changeDue
-        });
         
         next();
     } catch (error) {
@@ -479,10 +528,24 @@ saleSchema.pre('save', async function(next) {
     next();
 });
 
+// Virtual for total expenses
+saleSchema.virtual('totalExpenses').get(function() {
+    return this.expenses?.reduce((sum, exp) => sum + exp.amount, 0) || 0;
+});
+
 // Virtual for net profit (after expenses)
 saleSchema.virtual('netProfit').get(function() {
     return this.totalProfit;
 });
+
+// Method to add expense
+saleSchema.methods.addExpense = function(expenseData) {
+    if (!this.expenses) {
+        this.expenses = [];
+    }
+    this.expenses.push(expenseData);
+    return this.save();
+};
 
 // Static methods for analytics
 saleSchema.statics.getSalesAnalytics = async function(startDate, endDate, filters = {}) {
@@ -504,6 +567,18 @@ saleSchema.statics.getSalesAnalytics = async function(startDate, endDate, filter
                 totalExpenses: { $sum: '$expenseIncurred' },
                 averageSaleValue: { $avg: '$totalAmount' },
                 averageProfit: { $avg: '$totalProfit' }
+            }
+        },
+        {
+            $project: {
+                _id: 0,
+                totalSales: 1,
+                totalRevenue: 1,
+                totalCost: 1,
+                totalProfit: 1,
+                totalExpenses: 1,
+                averageSaleValue: { $round: ['$averageSaleValue', 2] },
+                averageProfit: { $round: ['$averageProfit', 2] }
             }
         }
     ]);
@@ -559,10 +634,32 @@ saleSchema.statics.getDailySales = async function(startDate, endDate) {
                 },
                 dailySales: { $sum: 1 },
                 dailyRevenue: { $sum: '$totalAmount' },
-                dailyProfit: { $sum: '$totalProfit' }
+                dailyProfit: { $sum: '$totalProfit' },
+                dailyExpenses: { $sum: '$expenseIncurred' }
             }
         },
-        { $sort: { '_id.year': 1, '_id.month': 1, '_id.day': 1 } }
+        {
+            $project: {
+                _id: 0,
+                date: {
+                    $dateToString: {
+                        format: '%Y-%m-%d',
+                        date: {
+                            $dateFromParts: {
+                                year: '$_id.year',
+                                month: '$_id.month',
+                                day: '$_id.day'
+                            }
+                        }
+                    }
+                },
+                sales: '$dailySales',
+                revenue: '$dailyRevenue',
+                profit: '$dailyProfit',
+                expenses: '$dailyExpenses'
+            }
+        },
+        { $sort: { date: 1 } }
     ]);
 };
 
@@ -572,6 +669,7 @@ saleSchema.index({ soldBy: 1 });
 saleSchema.index({ createdAt: -1 });
 saleSchema.index({ status: 1 });
 saleSchema.index({ 'customer.phone': 1 });
+saleSchema.index({ 'expenses.type': 1 });
 
 const Sale = mongoose.model('Sale', saleSchema);
 
