@@ -9,7 +9,7 @@ import {
     getLowStockProducts,
     getProductCategories,
     getProductExpenses,
-    addProductExpense,
+    //addProductExpense,
     getProductProfitAnalysis,
     updateProductExpense
 } from '../controllers/productController.js';
@@ -24,7 +24,7 @@ router.delete('/:id', canManageInventory, deleteProduct);
 router.post('/:id/restock', canManageInventory, restockProduct);
 
 router.get('/:id/expenses', getProductExpenses);
-router.post('/:id/expenses', addProductExpense);
+// router.post('/:id/expenses', addProductExpense);
 router.get('/:id/profit-analysis', getProductProfitAnalysis);
 router.put('/expenses/:expenseId', updateProductExpense);
 
