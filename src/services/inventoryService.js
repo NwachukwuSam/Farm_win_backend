@@ -60,7 +60,8 @@
 //     return item;
 // };
 
-import Product from '../models/Product.js';
+//import Product from '../models/Product.js';
+import Inventory from '../models/Inventory.js';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -80,7 +81,7 @@ const sanitiseExtraCosts = (raw = []) =>
 // ─── Product CRUD ─────────────────────────────────────────────────────────────
 
 export const createProductService = async (productData, extraCosts = [], userId) => {
-    const product = new Product({ ...productData, createdBy: userId });
+    const product = new Inventory({ ...productData, createdBy: userId });
 
     const sanitised = sanitiseExtraCosts(extraCosts);
     if (sanitised.length > 0) {
@@ -112,8 +113,8 @@ export const getAllProductsService = async ({ category, search, lowStock, page =
     }
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
-    const total = await Product.countDocuments(query);
-    const products = await Product.find(query)
+    const total = await Inventory.countDocuments(query);
+    const products = await Inventory.find(query)
         .populate('createdBy', 'firstName lastName')
         .sort({ createdAt: -1 })
         .skip(skip)
@@ -130,7 +131,7 @@ export const getAllProductsService = async ({ category, search, lowStock, page =
 };
 
 export const getProductByIdService = async (id) => {
-    return Product.findById(id)
+    return Inventory.findById(id)
         .populate('createdBy', 'firstName lastName')
         .populate('extraCosts.recordedBy', 'firstName lastName');
 };
@@ -139,7 +140,7 @@ export const updateProductService = async (id, updates) => {
     // Strip computed fields so they cannot be overwritten directly
     const { totalExtraCosts, totalInvestment, extraCosts, ...safeUpdates } = updates;
 
-    const product = await Product.findByIdAndUpdate(
+    const product = await Inventory.findByIdAndUpdate(
         id,
         { $set: safeUpdates },
         { new: true, runValidators: true }
@@ -153,13 +154,13 @@ export const updateProductService = async (id, updates) => {
 };
 
 export const deleteProductService = async (id) => {
-    return Product.findByIdAndDelete(id);
+    return Inventory.findByIdAndDelete(id);
 };
 
 // ─── Restock ──────────────────────────────────────────────────────────────────
 
 export const restockProductService = async (id, quantity, newCostPrice) => {
-    const product = await Product.findById(id);
+    const product = await Inventory.findById(id);
     if (!product) return null;
     await product.restock(parseInt(quantity), newCostPrice ? parseFloat(newCostPrice) : null);
     return product;
@@ -168,21 +169,21 @@ export const restockProductService = async (id, quantity, newCostPrice) => {
 // ─── Extra Costs ──────────────────────────────────────────────────────────────
 
 export const addExtraCostsService = async (productId, costsArray, userId) => {
-    const product = await Product.findById(productId);
+    const product = await Inventory.findById(productId);
     if (!product) return null;
     await product.addExtraCosts(sanitiseExtraCosts(costsArray), userId);
     return product;
 };
 
 export const removeExtraCostService = async (extraCostId) => {
-    const product = await Product.findOne({ 'extraCosts._id': extraCostId });
+    const product = await Inventory.findOne({ 'extraCosts._id': extraCostId });
     if (!product) return null;
     await product.removeExtraCost(extraCostId);
     return product;
 };
 
 export const getExtraCostsService = async (productId, { startDate, endDate, label } = {}) => {
-    const product = await Product.findById(productId)
+    const product = await Inventory.findById(productId)
         .populate('extraCosts.recordedBy', 'firstName lastName');
     if (!product) return null;
 
