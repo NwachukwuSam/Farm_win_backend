@@ -16,7 +16,7 @@ jobs:
         echo "🏓 Pinging backend at $(date)"
         
         response=$(curl -s -w "HTTPSTATUS:%{http_code}" \
-          -X GET "https://sales-book.onrender.com/api/health" \
+          -X GET "https://farm-win-backend.onrender.com/api/health" \
           -H "Content-Type: application/json")
         
         http_code=$(echo $response | tr -d '\n' | sed -e 's/.*HTTPSTATUS://')

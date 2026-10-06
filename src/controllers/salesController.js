@@ -810,6 +810,8 @@
 import Sale from '../models/Sale.js';
 import Product from '../models/Product.js';
 import mongoose from 'mongoose';
+import { updateDailyReportForDate } from '../services/analyticsService.js';
+import { startOfBusinessDay, endOfBusinessDay, escapeRegex } from '../utils/dateRange.js';
 
 // ─── Safe number helper ───────────────────────────────────────────────────────
 const n = (v, fallback = 0) => {
@@ -817,19 +819,42 @@ const n = (v, fallback = 0) => {
     return isFinite(num) ? num : fallback;
 };
 
+// Fire-and-forget: a report failure must never fail the sale itself
+const refreshDailyReport = (date) => {
+    updateDailyReportForDate(date).catch(err =>
+        console.error('Daily report update failed:', err.message)
+    );
+};
+
+const badRequest = (message) => Object.assign(new Error(message), { status: 400 });
+
 // ─── Create Sale ──────────────────────────────────────────────────────────────
 
-export const createSale = async (req, res) => {
+const MAX_SALE_ATTEMPTS = 8;
+
+// Colliding sales that retry at the same instant just collide again, so each
+// one waits a little longer, and a random amount, before its next attempt.
+const retryDelay = (attempt) =>
+    new Promise(resolve => setTimeout(resolve, 40 * attempt + Math.random() * 120));
+
+// Two sales landing at the same moment can draw the same transaction ID or
+// touch the same product. The transaction rolls everything back, so both cases
+// are safe to run again from scratch.
+const isRetryableSaleError = (error) =>
+    (error?.code === 11000 && Boolean(error?.keyPattern?.transactionId)) ||
+    Boolean(error?.hasErrorLabel?.('TransientTransactionError'));
+
+const recordSale = async (body, userId) => {
+    const {
+        items, tax, discount, paymentMethod, amountPaid,
+        expenses, notes, customer, paymentBreakdown,
+    } = body;
+
+    if (!Array.isArray(items) || items.length === 0) throw new Error('No items in sale');
+
     const session = await mongoose.startSession();
-    session.startTransaction();
-
     try {
-        const {
-            items, tax, discount, paymentMethod, amountPaid,
-            expenses, notes, customer, paymentBreakdown,
-        } = req.body;
-
-        if (!items || items.length === 0) throw new Error('No items in sale');
+        session.startTransaction();
 
         // ── Process items ─────────────────────────────────────────────────────
         const saleItems = [];
@@ -914,41 +939,60 @@ export const createSale = async (req, res) => {
             expenseIncurred:  totalExpenses,
             notes:            notes || '',
             customer:         customer || {},
-            soldBy:           req.user.userId,
+            soldBy:           userId,
             paymentBreakdown: paymentBreakdown || [],
         });
 
         await sale.save({ session });
         await session.commitTransaction();
 
-        const populatedSale = await Sale.findById(sale._id)
-            .populate('soldBy', 'firstName lastName')
-            .populate('items.itemId', 'name productId category');
-
-        import('../services/analyticsService.js')
-            .then(m => m.updateDailyReportForDate(sale.createdAt).catch(console.error))
-            .catch(() => {});
-
-        res.status(201).json({
-            success: true,
-            message: 'Sale recorded successfully',
-            data: {
-                sale: populatedSale,
-                summary: {
-                    subtotal, tax: taxAmount, discount: discountAmount,
-                    total: totalAmount, paid: n(amountPaid, totalAmount),
-                    change: changeDue, expenses: totalExpenses, profit: totalProfit,
-                },
+        return {
+            sale,
+            summary: {
+                subtotal, tax: taxAmount, discount: discountAmount,
+                total: totalAmount, paid: n(amountPaid, totalAmount),
+                change: changeDue, expenses: totalExpenses, profit: totalProfit,
             },
-        });
-
+        };
     } catch (error) {
-        await session.abortTransaction();
-        console.error('Sale creation error:', error.message);
-        res.status(400).json({ success: false, message: error.message || 'Failed to create sale' });
+        if (session.inTransaction()) await session.abortTransaction().catch(() => {});
+        throw error;
     } finally {
         session.endSession();
     }
+};
+
+export const createSale = async (req, res) => {
+    let result;
+    try {
+        for (let attempt = 1; ; attempt++) {
+            try {
+                result = await recordSale(req.body, req.user.userId);
+                break;
+            } catch (error) {
+                if (attempt >= MAX_SALE_ATTEMPTS || !isRetryableSaleError(error)) throw error;
+                await retryDelay(attempt);
+            }
+        }
+    } catch (error) {
+        console.error('Sale creation error:', error.message);
+        return res.status(400).json({ success: false, message: error.message || 'Failed to create sale' });
+    }
+
+    // The sale is committed from here on, so nothing below may report a failure
+    const { sale, summary } = result;
+    refreshDailyReport(sale.createdAt);
+
+    const populatedSale = await Sale.findById(sale._id)
+        .populate('soldBy', 'firstName lastName')
+        .populate('items.itemId', 'name productId category')
+        .catch(() => null);
+
+    res.status(201).json({
+        success: true,
+        message: 'Sale recorded successfully',
+        data: { sale: populatedSale || sale, summary },
+    });
 };
 
 // ─── Get All Sales ────────────────────────────────────────────────────────────
@@ -957,14 +1001,21 @@ export const getAllSales = async (req, res) => {
     try {
         const { page = 1, limit = 20, startDate, endDate, soldBy, paymentMethod, status = 'completed', search } = req.query;
         const filter = { status };
-        if (startDate && endDate) filter.createdAt = { $gte: new Date(startDate), $lte: new Date(endDate) };
-        if (soldBy)        filter.soldBy       = soldBy;
+        if (startDate && endDate) filter.createdAt = { $gte: startOfBusinessDay(startDate), $lte: endOfBusinessDay(endDate) };
+        if (soldBy) {
+            if (!mongoose.isValidObjectId(soldBy)) return res.status(400).json({ success: false, message: 'Invalid soldBy id' });
+            // Cast by hand: the summary aggregate below does not cast strings
+            filter.soldBy = new mongoose.Types.ObjectId(soldBy);
+        }
         if (paymentMethod) filter.paymentMethod = paymentMethod;
-        if (search) filter.$or = [
-            { transactionId:    { $regex: search, $options: 'i' } },
-            { 'customer.name':  { $regex: search, $options: 'i' } },
-            { 'customer.phone': { $regex: search, $options: 'i' } },
-        ];
+        if (search) {
+            const term = escapeRegex(search);
+            filter.$or = [
+                { transactionId:    { $regex: term, $options: 'i' } },
+                { 'customer.name':  { $regex: term, $options: 'i' } },
+                { 'customer.phone': { $regex: term, $options: 'i' } },
+            ];
+        }
 
         const [sales, total, summary] = await Promise.all([
             Sale.find(filter)
@@ -1025,20 +1076,69 @@ export const getSaleByTransactionId = async (req, res) => {
 
 // ─── Update Sale ──────────────────────────────────────────────────────────────
 
+// A sale in one of these states no longer holds the stock it sold
+const STOCK_RELEASED = ['cancelled', 'refunded'];
+
+// direction +1 puts the sold quantities back on the shelf, -1 takes them off again
+const adjustStockForSale = async (sale, direction, session) => {
+    for (const item of sale.items) {
+        const product = await Product.findById(item.itemId).session(session);
+        if (!product) continue; // product was deleted after the sale
+
+        if (direction < 0 && product.quantityAvailable < item.quantitySold)
+            throw badRequest(
+                `Insufficient stock for "${product.name}" to reinstate this sale. ` +
+                `Available: ${product.quantityAvailable}, Needed: ${item.quantitySold}`
+            );
+
+        product.quantityAvailable += direction * item.quantitySold;
+        product.unitsSold = Math.max(0, n(product.unitsSold) - direction * item.quantitySold);
+        product._recalcFinancials();
+        await product.save({ session });
+    }
+};
+
 export const updateSale = async (req, res) => {
+    const session = await mongoose.startSession();
     try {
         const { notes, customer, status, expenses } = req.body;
-        const updateData = { notes, customer, status };
-        if (expenses) {
-            updateData.expenses        = expenses;
-            updateData.expenseIncurred = expenses.reduce((s, e) => s + n(e.amount), 0);
-        }
-        const sale = await Sale.findByIdAndUpdate(req.params.id, updateData, { new: true, runValidators: true })
-            .populate('soldBy', 'firstName lastName').populate('items.itemId', 'name productId');
+        let sale = null;
+
+        await session.withTransaction(async () => {
+            sale = await Sale.findById(req.params.id).session(session);
+            if (!sale) return;
+
+            if (notes !== undefined)    sale.notes    = notes;
+            if (customer !== undefined) sale.customer = customer;
+            if (Array.isArray(expenses))
+                sale.expenses = expenses.map(e => ({ ...e, amount: n(e.amount) }));
+
+            if (status && status !== sale.status) {
+                const wasReleased = STOCK_RELEASED.includes(sale.status);
+                const willRelease = STOCK_RELEASED.includes(status);
+                if (wasReleased !== willRelease)
+                    await adjustStockForSale(sale, willRelease ? 1 : -1, session);
+                sale.status = status;
+            }
+
+            // Saving (rather than findByIdAndUpdate) reruns the totals hook, so
+            // profit and margin follow any change to the expenses.
+            await sale.save({ session });
+        });
+
         if (!sale) return res.status(404).json({ success: false, message: 'Sale not found' });
-        res.json({ success: true, message: 'Sale updated successfully', data: { sale } });
+
+        refreshDailyReport(sale.createdAt);
+
+        const populatedSale = await Sale.findById(sale._id)
+            .populate('soldBy', 'firstName lastName')
+            .populate('items.itemId', 'name productId');
+        res.json({ success: true, message: 'Sale updated successfully', data: { sale: populatedSale } });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Failed to update sale', error: error.message });
+        const status = error.status || (error.name === 'ValidationError' ? 400 : 500);
+        res.status(status).json({ success: false, message: status === 500 ? 'Failed to update sale' : error.message, error: error.message });
+    } finally {
+        session.endSession();
     }
 };
 
@@ -1048,16 +1148,14 @@ export const addSaleExpense = async (req, res) => {
     try {
         const sale = await Sale.findById(req.params.id);
         if (!sale) return res.status(404).json({ success: false, message: 'Sale not found' });
-        sale.expenses = sale.expenses || [];
-        sale.expenses.push({ ...req.body, date: req.body.date || new Date() });
-        sale.expenseIncurred = sale.expenses.reduce((s, e) => s + n(e.amount), 0);
-        const gross = sale.items.reduce((s, i) => s + i.itemProfit, 0);
-        sale.totalProfit  = gross - sale.expenseIncurred;
-        sale.profitMargin = sale.totalAmount > 0 ? (sale.totalProfit / sale.totalAmount) * 100 : 0;
+        // Totals, profit and margin are recalculated by the model's save hook
+        sale.expenses.push({ ...req.body, amount: n(req.body.amount), date: req.body.date || new Date() });
         await sale.save();
+        refreshDailyReport(sale.createdAt);
         res.json({ success: true, message: 'Expense added', data: { sale } });
     } catch (error) {
-        res.status(500).json({ success: false, message: 'Failed to add expense', error: error.message });
+        const status = error.name === 'ValidationError' ? 400 : 500;
+        res.status(status).json({ success: false, message: 'Failed to add expense', error: error.message });
     }
 };
 
@@ -1067,12 +1165,14 @@ export const getSalesAnalytics = async (req, res) => {
     try {
         const { startDate, endDate, soldBy } = req.query;
         if (!startDate || !endDate) return res.status(400).json({ success: false, message: 'Start date and end date are required' });
+        const start = startOfBusinessDay(startDate);
+        const end = endOfBusinessDay(endDate);
         const filters = {};
         if (soldBy) filters.soldBy = new mongoose.Types.ObjectId(soldBy);
         const [analytics, expenseBreakdown] = await Promise.all([
-            Sale.getSalesAnalytics(startDate, endDate, filters),
+            Sale.getSalesAnalytics(start, end, filters),
             Sale.aggregate([
-                { $match: { createdAt: { $gte: new Date(startDate), $lte: new Date(endDate) }, status: 'completed', ...filters } },
+                { $match: { createdAt: { $gte: start, $lte: end }, status: 'completed', ...filters } },
                 { $unwind: { path: '$expenses', preserveNullAndEmptyArrays: false } },
                 { $group: { _id: '$expenses.type', totalAmount: { $sum: '$expenses.amount' }, count: { $sum: 1 } } },
             ]),
@@ -1087,7 +1187,7 @@ export const getTopSellingProducts = async (req, res) => {
     try {
         const { startDate, endDate, limit = 10 } = req.query;
         if (!startDate || !endDate) return res.status(400).json({ success: false, message: 'Start date and end date are required' });
-        const topProducts = await Sale.getTopSellingProducts(startDate, endDate, parseInt(limit));
+        const topProducts = await Sale.getTopSellingProducts(startOfBusinessDay(startDate), endOfBusinessDay(endDate), parseInt(limit));
         res.json({ success: true, data: { topProducts } });
     } catch (error) {
         res.status(500).json({ success: false, message: 'Failed to fetch top products', error: error.message });
@@ -1098,7 +1198,7 @@ export const getDailySales = async (req, res) => {
     try {
         const { startDate, endDate } = req.query;
         if (!startDate || !endDate) return res.status(400).json({ success: false, message: 'Start date and end date are required' });
-        const dailySales = await Sale.getDailySales(startDate, endDate);
+        const dailySales = await Sale.getDailySales(startOfBusinessDay(startDate), endOfBusinessDay(endDate));
         res.json({ success: true, data: { dailySales } });
     } catch (error) {
         res.status(500).json({ success: false, message: 'Failed to fetch daily sales', error: error.message });

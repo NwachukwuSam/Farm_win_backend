@@ -1,5 +1,12 @@
 import Sale from '../models/Sale.js';
 import DailyReport from '../models/DailyReport.js';
+import {
+    BUSINESS_TZ,
+    isDateOnly,
+    toBusinessDateStr,
+    startOfBusinessDay,
+    endOfBusinessDay
+} from '../utils/dateRange.js';
 
 const formatCurrency = (amount) => {
     if (amount === null || amount === undefined || isNaN(amount)) return '₦0.00';
@@ -290,19 +297,19 @@ export const getCombinedPosAnalytics = async (period) => {
 };
 
 export const buildDailyReport = async (isoDate) => {
-    const startOfDay = new Date(isoDate);
-    startOfDay.setUTCHours(0, 0, 0, 0);
-    const endOfDay = new Date(isoDate);
-    endOfDay.setUTCHours(23, 59, 59, 999);
-    
-    const reports = await getDailyReports(startOfDay, endOfDay);
+    const reports = await getDailyReports(isoDate, isoDate);
     return reports.length > 0 ? reports[0] : null;
 };
 
+// Accepts a YYYY-MM-DD business date, or any instant that falls inside one
 export const updateDailyReportForDate = async (date) => {
-    const isoDate = new Date(date).toISOString().split('T')[0];
+    const isoDate = isDateOnly(date) ? date : toBusinessDateStr(date);
     const reportObj = await buildDailyReport(isoDate);
-    if (!reportObj) return null;
+    if (!reportObj) {
+        // Every sale that day was cancelled or refunded: drop the stale report
+        await DailyReport.deleteOne({ date: isoDate });
+        return null;
+    }
     return DailyReport.findOneAndUpdate(
         { date: isoDate },
         reportObj,
@@ -316,26 +323,21 @@ export const getSavedDailyReports = async (startDate, endDate) => {
     }).sort({ date: -1 });
 };
 
-const formatDisplayDate = (dateString) => {
-    const date = new Date(dateString);
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    if (date.toDateString() === today.toDateString()) return 'Today';
-    if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+// Relative to the moment of the request, so it must be computed on read and
+// never trusted from a saved report.
+export const formatDisplayDate = (dateString) => {
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    if (dateString === toBusinessDateStr()) return 'Today';
+    if (dateString === toBusinessDateStr(Date.now() - DAY_MS)) return 'Yesterday';
+    return new Date(`${dateString}T00:00:00Z`).toLocaleDateString('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'
+    });
 };
 
-// FIX: accepts Date objects (with correct boundaries set by callers) or strings
+// Accepts Date objects (exact boundaries) or YYYY-MM-DD strings (whole business days)
 export const getDailyReports = async (startDate, endDate) => {
-    // If strings are passed, apply proper boundaries
-    const start = startDate instanceof Date ? startDate : (() => {
-        const d = new Date(startDate); d.setUTCHours(0, 0, 0, 0); return d;
-    })();
-    const end = endDate instanceof Date ? endDate : (() => {
-        const d = new Date(endDate); d.setUTCHours(23, 59, 59, 999); return d;
-    })();
+    const start = startOfBusinessDay(startDate);
+    const end = endOfBusinessDay(endDate);
 
     const match = {
         createdAt: { $gte: start, $lte: end },  // FIX: was $lte: end but end was midnight
@@ -346,7 +348,7 @@ export const getDailyReports = async (startDate, endDate) => {
         { $match: match },
         {
             $addFields: {
-                dateStr: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }
+                dateStr: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: BUSINESS_TZ } }
             }
         },
         {
@@ -365,7 +367,7 @@ export const getDailyReports = async (startDate, endDate) => {
         { $unwind: '$items' },
         {
             $addFields: {
-                dateStr: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }
+                dateStr: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: BUSINESS_TZ } }
             }
         },
         {
@@ -380,7 +382,7 @@ export const getDailyReports = async (startDate, endDate) => {
         { $match: match },
         {
             $addFields: {
-                dateStr: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }
+                dateStr: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: BUSINESS_TZ } }
             }
         },
         {
@@ -396,7 +398,7 @@ export const getDailyReports = async (startDate, endDate) => {
         { $unwind: '$items' },
         {
             $addFields: {
-                dateStr: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }
+                dateStr: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: BUSINESS_TZ } }
             }
         },
         {
@@ -428,7 +430,7 @@ export const getDailyReports = async (startDate, endDate) => {
         { $match: match },
         {
             $addFields: {
-                dateStr: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }
+                dateStr: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: BUSINESS_TZ } }
             }
         },
         {
@@ -487,10 +489,11 @@ export const getDailyReports = async (startDate, endDate) => {
         const r = reportMap.get(p._id.date);
         if (r) {
             const key = p._id.paymentMethod.toLowerCase();
-            if (key.includes('cash')) r.paymentBreakdown.cash = p.amount;
-            else if (key.includes('pos')) r.paymentBreakdown.pos = p.amount;
-            else if (key.includes('transfer')) r.paymentBreakdown.transfer = p.amount;
-            else r.paymentBreakdown[key] = p.amount;
+            // Several methods share a bucket (e.g. two transfer banks), so add up
+            if (key.includes('cash')) r.paymentBreakdown.cash += p.amount;
+            else if (key.includes('pos')) r.paymentBreakdown.pos += p.amount;
+            else if (key.includes('transfer')) r.paymentBreakdown.transfer += p.amount;
+            else r.paymentBreakdown.other = (r.paymentBreakdown.other || 0) + p.amount;
         }
     });
 

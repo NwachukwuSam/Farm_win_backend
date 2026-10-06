@@ -125,7 +125,10 @@ export const createUser = async (req, res) => {
 // Get all users (admin only)
 export const getAllUsers = async (req, res) => {
     try {
-        const users = await User.find().select('-password').sort({ createdAt: -1 });
+        // Deleting a user only deactivates them (their sales still point at the
+        // record), so hide them unless the caller asks for everyone.
+        const filter = req.query.includeInactive === 'true' ? {} : { isActive: true };
+        const users = await User.find(filter).select('-password').sort({ createdAt: -1 });
 
         res.json({
             success: true,
@@ -145,6 +148,13 @@ export const updateUser = async (req, res) => {
     try {
         const { id } = req.params;
         const { firstName, lastName, email, phoneNumber, role, isActive } = req.body;
+
+        if (isActive === false && String(req.user.userId) === id) {
+            return res.status(400).json({
+                success: false,
+                message: 'You cannot deactivate your own account'
+            });
+        }
 
         const user = await User.findById(id);
         if (!user) {
@@ -185,8 +195,8 @@ export const deleteUser = async (req, res) => {
     try {
         const { id } = req.params;
 
-        // Prevent deleting yourself
-        if (id === req.user.userId) {
+        // Prevent deleting yourself (userId is an ObjectId, id is a string)
+        if (String(req.user.userId) === id) {
             return res.status(400).json({
                 success: false,
                 message: 'You cannot delete your own account'

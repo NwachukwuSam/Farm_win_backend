@@ -5,11 +5,12 @@ import {
     getSale,
     getSaleByTransactionId,
     updateSale,
+    addSaleExpense,
     getSalesAnalytics,
     getTopSellingProducts,
     getDailySales
 } from '../controllers/salesController.js';
-import { canRecordSales, canViewReports, authenticate } from '../middleware/auth.js';
+import { canRecordSales, canViewReports, canViewProfits, canManageExpenses, authenticate } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -20,7 +21,10 @@ router.post('/', canRecordSales, createSale);
 router.get('/', authenticate, getAllSales);
 router.get('/:id', authenticate, getSale);
 router.get('/transaction/:transactionId', authenticate, getSaleByTransactionId);
-router.put('/:id', authenticate, updateSale);
+
+// Editing a sale changes stock and profit, so it is not open to every cashier
+router.put('/:id', canViewProfits, updateSale);
+router.post('/:id/expenses', canManageExpenses, addSaleExpense);
 
 // Routes that require reports viewing permission
 router.get('/analytics/summary', canViewReports, getSalesAnalytics);

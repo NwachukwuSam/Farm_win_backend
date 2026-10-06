@@ -1,5 +1,6 @@
 import cron from 'node-cron';
 import { updateDailyReportForDate } from './analyticsService.js';
+import { isDateOnly, toBusinessDateStr } from '../utils/dateRange.js';
 
 let schedulerTask = null;
 
@@ -16,13 +17,12 @@ export const startDailyReportScheduler = () => {
     // Schedule task to run at midnight every day (00:00)
     schedulerTask = cron.schedule('0 0 * * *', async () => {
         try {
-            const yesterday = new Date();
-            yesterday.setDate(yesterday.getDate() - 1);
-            const dateStr = yesterday.toISOString().split('T')[0];
+            // Fires at 00:00 Lagos time, so 24 hours back is the business day that just ended
+            const dateStr = toBusinessDateStr(Date.now() - 24 * 60 * 60 * 1000);
             
             console.log(`\n🕐 Running scheduled daily report for ${dateStr}...`);
             
-            const report = await updateDailyReportForDate(yesterday);
+            const report = await updateDailyReportForDate(dateStr);
             
             if (report) {
                 console.log(`✅ Daily report saved successfully for ${dateStr}`);
@@ -59,7 +59,7 @@ export const stopDailyReportScheduler = () => {
  */
 export const triggerManualReport = async (date) => {
     try {
-        const dateStr = new Date(date).toISOString().split('T')[0];
+        const dateStr = isDateOnly(date) ? date : toBusinessDateStr(date);
         console.log(`📊 Manually generating report for ${dateStr}...`);
         
         const report = await updateDailyReportForDate(date);

@@ -297,6 +297,7 @@
 // export default Sale;
 
 import mongoose from 'mongoose';
+import { toBusinessDateStr } from '../utils/dateRange.js';
 
 const saleItemSchema = new mongoose.Schema({
     itemId: {
@@ -451,9 +452,12 @@ const saleSchema = new mongoose.Schema({
         default: 'completed'
     },
     paymentBreakdown: [{
+        // Free text: the POS sends one entry per payment channel
+        // (cash, transfer_moniepoint, pos_moniepoint, transfer_ecobank, ...)
         method: {
             type: String,
-            enum: ['cash', 'transfer',]
+            lowercase: true,
+            trim: true
         },
         amount: Number,
         reference: String
@@ -501,13 +505,15 @@ saleSchema.pre('save', function(next) {
 saleSchema.pre('save', async function(next) {
     if (!this.transactionId) {
         try {
-            const today = new Date();
-            const dateStr = today.toISOString().split('T')[0].replace(/-/g, '');
-            
+            const dateStr = toBusinessDateStr().replace(/-/g, '');
+
+            // Highest sequence issued today. Two sales saved at the same instant
+            // can still pick the same number; the unique index rejects one and
+            // createSale retries it.
             const lastSale = await this.constructor.findOne({
-                transactionId: new RegExp(`^TXN-${dateStr}`)
-            }).sort({ createdAt: -1 });
-            
+                transactionId: new RegExp(`^TXN-${dateStr}-\\d{4}$`)
+            }).sort({ transactionId: -1 });
+
             let sequence = 1;
             if (lastSale && lastSale.transactionId) {
                 const parts = lastSale.transactionId.split('-');
@@ -663,8 +669,7 @@ saleSchema.statics.getDailySales = async function(startDate, endDate) {
     ]);
 };
 
-// Indexes
-saleSchema.index({ transactionId: 1 });
+// Indexes (transactionId is declared `unique`, which already indexes it)
 saleSchema.index({ soldBy: 1 });
 saleSchema.index({ createdAt: -1 });
 saleSchema.index({ status: 1 });

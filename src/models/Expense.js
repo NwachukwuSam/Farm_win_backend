@@ -1,4 +1,8 @@
 import { Schema, model } from 'mongoose';
+import { toBusinessDateStr } from '../utils/dateRange.js';
+
+// A rejected expense was never spent, so it must not count as a cost
+const COUNTED_STATUS = { $ne: 'rejected' };
 
 const expenseSchema = new Schema({
     expenseId: {
@@ -127,15 +131,15 @@ const expenseSchema = new Schema({
     toObject: { virtuals: true }
 });
 
-// Generate expense ID
-expenseSchema.pre('save', async function(next) {
+// Generate expense ID. This runs before validation because expenseId is
+// required: a pre('save') hook would only run after validation had failed.
+expenseSchema.pre('validate', async function(next) {
     if (!this.expenseId) {
-        const today = new Date();
-        const dateStr = today.toISOString().split('T')[0].replace(/-/g, '');
-        
+        const dateStr = toBusinessDateStr().replace(/-/g, '');
+
         const lastExpense = await this.constructor.findOne({
-            expenseId: new RegExp(`^EXP-${dateStr}`)
-        }).sort({ createdAt: -1 });
+            expenseId: new RegExp(`^EXP-${dateStr}-\\d{4}$`)
+        }).sort({ expenseId: -1 });
         
         let sequence = 1;
         if (lastExpense && lastExpense.expenseId) {
@@ -191,6 +195,7 @@ expenseSchema.methods.reject = async function() {
 expenseSchema.statics.getExpenseAnalytics = async function(startDate, endDate, filters = {}) {
     const matchStage = {
         expenseDate: { $gte: new Date(startDate), $lte: new Date(endDate) },
+        status: COUNTED_STATUS,
         ...filters
     };
 
@@ -225,7 +230,8 @@ expenseSchema.statics.getExpensesByCategory = async function(startDate, endDate)
     return this.aggregate([
         {
             $match: {
-                expenseDate: { $gte: new Date(startDate), $lte: new Date(endDate) }
+                expenseDate: { $gte: new Date(startDate), $lte: new Date(endDate) },
+                status: COUNTED_STATUS
             }
         },
         {
@@ -244,10 +250,13 @@ expenseSchema.statics.getMonthlyExpenses = async function(year = new Date().getF
     return this.aggregate([
         {
             $match: {
+                // Up to, but not including, 1 January of the next year, so
+                // that all of 31 December is counted
                 expenseDate: {
-                    $gte: new Date(`${year}-01-01`),
-                    $lte: new Date(`${year}-12-31`)
-                }
+                    $gte: new Date(`${year}-01-01T00:00:00.000Z`),
+                    $lt: new Date(`${Number(year) + 1}-01-01T00:00:00.000Z`)
+                },
+                status: COUNTED_STATUS
             }
         },
         {
@@ -264,8 +273,7 @@ expenseSchema.statics.getMonthlyExpenses = async function(year = new Date().getF
     ]);
 };
 
-// Indexes
-expenseSchema.index({ expenseId: 1 });
+// Indexes (expenseId is declared `unique`, which already indexes it)
 expenseSchema.index({ category: 1 });
 expenseSchema.index({ status: 1 });
 expenseSchema.index({ expenseDate: -1 });

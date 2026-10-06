@@ -481,12 +481,20 @@ productSchema.virtual('isLowStock').get(function () {
     return this.quantityAvailable <= this.reorderLevel;
 });
 
-// ─── Pre-save: auto-generate productId ───────────────────────────────────────
+// ─── Pre-validate: auto-generate productId ───────────────────────────────────
+//  Runs before validation because productId is required: a pre('save') hook
+//  would only run after validation had already failed. Continues from the
+//  highest ID issued rather than the document count, which repeats an ID once
+//  any product has been deleted.
 
-productSchema.pre('save', async function (next) {
+productSchema.pre('validate', async function (next) {
     if (!this.productId) {
-        const count = await this.constructor.countDocuments();
-        this.productId = `PRD-${(count + 1).toString().padStart(6, '0')}`;
+        const last = await this.constructor
+            .findOne({ productId: /^PRD-\d{6}$/ })
+            .sort({ productId: -1 })
+            .select('productId');
+        const lastSeq = last ? parseInt(last.productId.slice(4), 10) : 0;
+        this.productId = `PRD-${(lastSeq + 1).toString().padStart(6, '0')}`;
     }
     next();
 });
@@ -611,10 +619,9 @@ productSchema.statics.getLowStockProducts = function () {
 };
 
 // ─── Indexes ──────────────────────────────────────────────────────────────────
+//  productId, name and sku are declared `unique`, which already indexes them;
+//  repeating them here makes MongoDB reject the duplicate on a fresh database.
 
-productSchema.index({ productId: 1 });
-productSchema.index({ name: 1 });
-productSchema.index({ sku: 1 });
 productSchema.index({ category: 1 });
 productSchema.index({ isActive: 1 });
 productSchema.index({ 'extraCosts.date': -1 });

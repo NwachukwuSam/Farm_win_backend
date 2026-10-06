@@ -3,30 +3,21 @@ import Expense from '../models/Expense.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
 import * as analyticsService from '../services/analyticsService.js';
-
-const toStartOfDay = (dateStr) => {
-    const d = new Date(dateStr);
-    d.setUTCHours(0, 0, 0, 0);
-    return d;
-};
-
-const toEndOfDay = (dateStr) => {
-    const d = new Date(dateStr);
-    d.setUTCHours(23, 59, 59, 999);
-    return d;
-};
+import {
+    BUSINESS_TZ,
+    toBusinessDateStr,
+    startOfBusinessDay as toStartOfDay,
+    endOfBusinessDay as toEndOfDay
+} from '../utils/dateRange.js';
 
 export const getDashboardSummary = async (req, res) => {
     try {
         const { startDate, endDate } = req.query;
 
-        // FIX: use start-of-day for start, end-of-day for end
-        const start = startDate
-            ? toStartOfDay(startDate)
-            : (() => { const d = new Date(); d.setUTCDate(1); d.setUTCHours(0,0,0,0); return d; })();
-        const end = endDate
-            ? toEndOfDay(endDate)
-            : toEndOfDay(new Date().toISOString().split('T')[0]);
+        // Defaults to the current business month up to the end of today
+        const today = toBusinessDateStr();
+        const start = toStartOfDay(startDate || `${today.slice(0, 8)}01`);
+        const end = toEndOfDay(endDate || today);
 
         // Get sales analytics
         const salesAnalytics = await Sale.getSalesAnalytics(start, end);
@@ -108,9 +99,17 @@ export const getProfitAnalysis = async (req, res) => {
             });
         }
 
-        // FIX: end must be end-of-day, not midnight
         const start = toStartOfDay(startDate);
         const end = toEndOfDay(endDate);
+
+        // Period key in business time, so a sale just after midnight in Lagos
+        // lands on the right day. Sales and expenses must build identical keys.
+        const periodId = (field) => {
+            const part = (op) => ({ [op]: { date: field, timezone: BUSINESS_TZ } });
+            if (groupBy === 'year') return { year: part('$year') };
+            if (groupBy === 'month') return { year: part('$year'), month: part('$month') };
+            return { year: part('$year'), month: part('$month'), day: part('$dayOfMonth') };
+        };
 
         // Get sales data
         const salesData = await Sale.aggregate([
@@ -122,16 +121,7 @@ export const getProfitAnalysis = async (req, res) => {
             },
             {
                 $group: {
-                    _id: groupBy === 'month' ? {
-                        year: { $year: '$createdAt' },
-                        month: { $month: '$createdAt' }
-                    } : groupBy === 'year' ? {
-                        year: { $year: '$createdAt' }
-                    } : {
-                        year: { $year: '$createdAt' },
-                        month: { $month: '$createdAt' },
-                        day: { $dayOfMonth: '$createdAt' }
-                    },
+                    _id: periodId('$createdAt'),
                     revenue: { $sum: '$totalAmount' },
                     cost: { $sum: '$totalCost' },
                     profit: { $sum: '$totalProfit' },
@@ -145,21 +135,13 @@ export const getProfitAnalysis = async (req, res) => {
         const expenseData = await Expense.aggregate([
             {
                 $match: {
-                    expenseDate: { $gte: start, $lte: end }
+                    expenseDate: { $gte: start, $lte: end },
+                    status: { $ne: 'rejected' }
                 }
             },
             {
                 $group: {
-                    _id: groupBy === 'month' ? {
-                        year: { $year: '$expenseDate' },
-                        month: { $month: '$expenseDate' }
-                    } : groupBy === 'year' ? {
-                        year: { $year: '$expenseDate' }
-                    } : {
-                        year: { $year: '$expenseDate' },
-                        month: { $month: '$expenseDate' },
-                        day: { $dayOfMonth: '$expenseDate' }
-                    },
+                    _id: periodId('$expenseDate'),
                     expenses: { $sum: '$amount' },
                     expenseCount: { $sum: 1 }
                 }
@@ -167,30 +149,47 @@ export const getProfitAnalysis = async (req, res) => {
             { $sort: { '_id.year': 1, '_id.month': 1, '_id.day': 1 } }
         ]);
 
-        // Combine data
-        const profitAnalysis = [];
-        const expenseMap = new Map();
-        
-        expenseData.forEach(expense => {
-            const key = JSON.stringify(expense._id);
-            expenseMap.set(key, expense);
-        });
+        // Combine data. A period with expenses but no sales still gets a row,
+        // otherwise its costs would vanish from the totals.
+        const periods = new Map();
+        const rowFor = (period) => {
+            const key = JSON.stringify(period);
+            if (!periods.has(key)) {
+                periods.set(key, {
+                    period,
+                    revenue: 0,
+                    cost: 0,
+                    grossProfit: 0,
+                    expenses: 0,
+                    netProfit: 0,
+                    salesCount: 0,
+                    expenseCount: 0
+                });
+            }
+            return periods.get(key);
+        };
 
         salesData.forEach(sale => {
-            const key = JSON.stringify(sale._id);
-            const expense = expenseMap.get(key) || { expenses: 0, expenseCount: 0 };
-            
-            profitAnalysis.push({
-                period: sale._id,
-                revenue: sale.revenue,
-                cost: sale.cost,
-                grossProfit: sale.profit,
-                expenses: expense.expenses,
-                netProfit: sale.profit - expense.expenses,
-                salesCount: sale.salesCount,
-                expenseCount: expense.expenseCount
-            });
+            const row = rowFor(sale._id);
+            row.revenue = sale.revenue;
+            row.cost = sale.cost;
+            row.grossProfit = sale.profit;
+            row.salesCount = sale.salesCount;
         });
+
+        expenseData.forEach(expense => {
+            const row = rowFor(expense._id);
+            row.expenses = expense.expenses;
+            row.expenseCount = expense.expenseCount;
+        });
+
+        const profitAnalysis = Array.from(periods.values())
+            .map(row => ({ ...row, netProfit: row.grossProfit - row.expenses }))
+            .sort((a, b) =>
+                (a.period.year - b.period.year) ||
+                ((a.period.month || 0) - (b.period.month || 0)) ||
+                ((a.period.day || 0) - (b.period.day || 0))
+            );
 
         res.json({
             success: true,
@@ -237,10 +236,15 @@ export const getInventoryAnalytics = async (req, res) => {
             { $sort: { count: -1 } }
         ]);
 
-        const topProductsByValue = await Product.find({ isActive: true })
-            .select('name quantityAvailable costPrice sellingPrice')
-            .sort({ stockValue: -1 })
-            .limit(10);
+        // stockValue is a virtual, which MongoDB cannot sort on, so compute it
+        // in the pipeline
+        const topProductsByValue = await Product.aggregate([
+            { $match: { isActive: true } },
+            { $addFields: { stockValue: { $multiply: ['$quantityAvailable', '$costPrice'] } } },
+            { $sort: { stockValue: -1 } },
+            { $limit: 10 },
+            { $project: { name: 1, quantityAvailable: 1, costPrice: 1, sellingPrice: 1, stockValue: 1 } }
+        ]);
 
         res.json({
             success: true,
@@ -390,26 +394,21 @@ export const getDailyReports = async (req, res) => {
         let { startDate, endDate } = req.query;
 
         if (!startDate || !endDate) {
-            const today = new Date();
-            const past = new Date();
-            past.setDate(past.getDate() - 30);
-            startDate = startDate || past.toISOString().split('T')[0];
-            endDate = endDate || today.toISOString().split('T')[0];
+            const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+            startDate = startDate || toBusinessDateStr(Date.now() - THIRTY_DAYS_MS);
+            endDate = endDate || toBusinessDateStr();
         }
 
         let reports = await analyticsService.getSavedDailyReports(startDate, endDate);
 
         if (!reports || reports.length === 0) {
             console.log(`No saved reports found for ${startDate} to ${endDate}, generating...`);
-            // FIX: pass proper Date objects with end-of-day boundary
-            reports = await analyticsService.getDailyReports(
-                toStartOfDay(startDate),
-                toEndOfDay(endDate)
-            );
+            reports = await analyticsService.getDailyReports(startDate, endDate);
         } else {
             reports = reports.map(r => ({
                 date: r.date,
-                displayDate: r.displayDate,
+                // "Today" / "Yesterday" depend on when you ask, so never use the saved label
+                displayDate: analyticsService.formatDisplayDate(r.date),
                 totalSales: r.totalSales,
                 totalProfit: r.totalProfit,
                 totalTransactions: r.totalTransactions,
